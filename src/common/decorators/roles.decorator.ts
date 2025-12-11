@@ -1,0 +1,12 @@
+import { SetMetadata } from "@nestjs/common";
+
+export const ROLES_KEY = "roles";
+export const Roles = (...roles: string[]) => SetMetadata(ROLES_KEY, roles);
+
+export const RequireRoles = (...roles: string[]) =>
+  SetMetadata(ROLES_KEY, roles);
+
+export const MESSAGE_KEY = 'message';
+
+export const Message = (message: string = 'Success') =>
+  SetMetadata(MESSAGE_KEY, message);
