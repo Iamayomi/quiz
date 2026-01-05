@@ -1,4 +1,6 @@
 
+import { AuthProvider, DepartmentType, PgEnumName, PgTableName, UserRole, UserStatus } from '@/common';
+import { UserColumn } from '@/common/enums/user-column.enum';
 import {
   pgTable,
   text,
@@ -11,62 +13,57 @@ import {
 
 
 // Enum for user status
-export const userStatusEnum = pgEnum('user_status', [
-  'ACTIVE',
-  'SUSPENDED',
-  'DELETED',
-]);
+export const userStatusEnum = pgEnum(PgEnumName.USER_STATUS, UserStatus);
 
 // Enum for provider (Google, Apple etc.)
-export const authProviderEnum = pgEnum('auth_provider', [
-  'EMAIL',
-  'GOOGLE',
-  'APPLE',
-]);
+export const authProviderEnum = pgEnum(PgEnumName.AUTH_PROVIDER, AuthProvider);
 
-export const departmentEnum = pgEnum('department', [
-  'ART',
-  'SCIENCE',
-  'COMMERCIAL',
-]);
+export const departmentEnum = pgEnum(PgEnumName.DEPARTMENT, DepartmentType);
 
-export const usersTable = pgTable('users', {
+export const roleEnum = pgEnum(PgEnumName.ROLES, UserRole);
+
+
+
+export const usersTable = pgTable(PgTableName.USERS, {
   // Core identity
-  id: uuid('id').primaryKey().defaultRandom(),
-  email: text('email').notNull().unique(),
-  fullName: text('full_name').notNull(),
-  username: text('username').unique(), // optional unique username
-  phone: text('phone'),
+  id: uuid(UserColumn.ID).primaryKey().defaultRandom(),
+  email: text(UserColumn.EMAIL).notNull().unique(),
+  fullName: text(UserColumn.FULL_NAME).notNull(),
+  username: text(UserColumn.USERNAME).unique(), // optional unique username
+  phone: text(UserColumn.PHONE).unique(),
+
+  // Roles
+  roles: roleEnum(UserColumn.ROLES).array().default([UserRole.USER, UserRole.STUDENT]).notNull(),
 
   // Avatar
-  avatarUrl: text('avatar_url').notNull(),
+  avatarUrl: text(UserColumn.AVATAR_URL).notNull(),
 
   // Password (null for social login)
-  passwordHash: text('password_hash'), // we store hash, never plain password
+  passwordHash: text(UserColumn.PASSWORD_HASH), // we store hash, never plain password
 
   // Verification & Status
-  isEmailVerified: boolean('is_email_verified').default(false).notNull(),
-  status: userStatusEnum('status').default('ACTIVE').notNull(),
+  isEmailVerified: boolean(UserColumn.IS_EMAIL_VERIFIED).default(false).notNull(),
+  status: userStatusEnum(UserColumn.STATUS).default(UserStatus.PENDING_VERIFICATION).notNull(),
 
   // Academic / App specific
-  yearOfExams: integer('year_of_exams'), // e.g., 2025, 2026
-  department: text('department').notNull(), // e.g., "Science"
+  yearOfExams: text(UserColumn.YEAR_OF_EXAMS), // e.g., '2025', '2026'
+  department: text(UserColumn.DEPARTMENT).notNull(), // e.g., "Science"
 
   // OAuth / Social login
-  provider: authProviderEnum('provider').default('EMAIL'),
-  providerId: text('provider_id'), // Google ID, Apple ID, etc.
+  provider: authProviderEnum(UserColumn.PROVIDER).default(AuthProvider.EMAIL).notNull(),
+  providerId: text(UserColumn.PROVIDER_ID), // Google ID, Apple ID, etc.
 
   // Subscription
-  isPro: boolean('is_pro').default(false).notNull(),
+  isPro: boolean(UserColumn.IS_PRO).default(false).notNull(),
 
   // Activity tracking
-  lastLoginAt: timestamp('last_login_at', { withTimezone: true }),
+  lastLoginAt: timestamp(UserColumn.LAST_LOGIN_AT, { withTimezone: true }),
 
   // Timestamps
-  createdAt: timestamp('created_at', { withTimezone: true })
+  createdAt: timestamp(UserColumn.CREATED_AT, { withTimezone: true })
     .defaultNow()
     .notNull(),
-  updatedAt: timestamp('updated_at', { withTimezone: true })
+  updatedAt: timestamp(UserColumn.UPDATED_AT, { withTimezone: true })
     .defaultNow()
     .$onUpdate(() => new Date())
     .notNull(),

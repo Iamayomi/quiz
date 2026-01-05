@@ -3,11 +3,12 @@ import { Module } from '@nestjs/common';
 
 
 // Auth policies
-// import { UniquenessPolicy } from './policies/uniqueness.policy';
-import { OtpUtil, PasswordUtils } from '@common/utils';
-import { RegisterUseCase } from './use-cases';
-import { OtpModule } from 'domain/otp/otp.module';
-import { InfrastructureModule } from 'infrastructure/infrastructure.module';
+import { VerifyOtpUseCase, RegisterUseCase } from './use-cases';
+import { InfrastructureModule } from '@/infrastructure/infrastructure.module';
+import { OtpModule } from '../otp/otp.module';
+import { OtpUtil, PasswordUtils } from '@/common';
+import { LoginUseCase } from './use-cases/login.use-case';
+import { LogoutUseCase } from './use-cases/logout.use-case';
 
 
 // Import dependencies
@@ -25,6 +26,9 @@ import { InfrastructureModule } from 'infrastructure/infrastructure.module';
 
     // Auth use cases
     RegisterUseCase,
+    VerifyOtpUseCase,
+    LoginUseCase,
+    LogoutUseCase
   ],
   exports: [
     // Auth policies
@@ -32,6 +36,9 @@ import { InfrastructureModule } from 'infrastructure/infrastructure.module';
 
     // Auth use cases
     RegisterUseCase,
+    VerifyOtpUseCase,
+    LoginUseCase,
+    LogoutUseCase
   ],
 })
 export class AuthModule {

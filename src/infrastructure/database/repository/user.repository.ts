@@ -4,7 +4,7 @@ import { eq, and, ilike, or } from 'drizzle-orm';
 import { BaseRepository } from '../base';
 import { usersTable } from '../schema';
 import { User } from '../types';
-import { PROFILE_IMGS_COLLECTIONS_LIST, PROFILE_IMGS_NAME_LIST } from '@common/constants';
+import { AuthProvider, PROFILE_IMGS_COLLECTIONS_LIST, PROFILE_IMGS_NAME_LIST, UserStatus } from '@/common';
 
 @Injectable()
 export class UserRepository extends BaseRepository<typeof usersTable, User> {
@@ -15,8 +15,8 @@ export class UserRepository extends BaseRepository<typeof usersTable, User> {
   // ─────────────────────────────────────────────────────────────
   // FINDERS
   // ─────────────────────────────────────────────────────────────
-  async findById(id: number): Promise<User | null> {
-    return this.findById(id); // already in BaseRepository, but typed
+  async findById(id: string): Promise<User | null> {
+    return this.findOne(eq(usersTable.id, id));
   }
 
   async findByEmail(email: string): Promise<User | null> {
@@ -25,6 +25,10 @@ export class UserRepository extends BaseRepository<typeof usersTable, User> {
 
   async findByUsername(username: string): Promise<User | null> {
     return this.findOne(eq(usersTable.username, username));
+  }
+
+  async findByPhonenumber(phoneNumber: string): Promise<User | null> {
+    return this.findOne(eq(usersTable.phone, phoneNumber));
   }
 
   async findByProvider(provider: string, providerId: string): Promise<User | null> {
@@ -54,9 +58,9 @@ export class UserRepository extends BaseRepository<typeof usersTable, User> {
     passwordHash?: string;
     username?: string;
     phone?: string;
-    yearOfExams?: number;
+    yearOfExams?: string;
     department?: string;
-    provider?: 'EMAIL' | 'GOOGLE' | 'APPLE';
+    provider?: AuthProvider;
     providerId?: string;
   }): Promise<User> {
     const [user] = await this.db
@@ -70,35 +74,56 @@ export class UserRepository extends BaseRepository<typeof usersTable, User> {
         avatarUrl: `https://api.dicebear.com/6.x/${PROFILE_IMGS_COLLECTIONS_LIST[Math.floor(Math.random() * PROFILE_IMGS_COLLECTIONS_LIST?.length)]}/svg?seed=${PROFILE_IMGS_NAME_LIST[Math.floor(Math.random() * PROFILE_IMGS_NAME_LIST?.length)]}` || null,
         yearOfExams: data.yearOfExams || null,
         department: data.department || null,
-        provider: data.provider || 'EMAIL',
+        provider: data.provider || AuthProvider.EMAIL,
         providerId: data.providerId || null,
-        isEmailVerified: data.provider !== 'EMAIL', // auto-verify social logins
+        isEmailVerified: data.provider === AuthProvider.EMAIL ? true : false, // auto-verify social logins
       })
       .returning();
 
     return user;
   }
 
-  async updateLastLogin(userId: number): Promise<void> {
-    await this.updateById(userId, {
-      lastLoginAt: new Date(),
-    });
-  }
+  // async updateLastLogin(userId: number): Promise<void> {
+  //   await this.updateById(userId, {
+  //     lastLoginAt: new Date(),
+  //   });
+  // }
 
-  async verifyEmail(userId: number): Promise<User | null> {
+  async verifyEmail(userId: string): Promise<User | null> {
     return this.updateById(userId, { isEmailVerified: true });
   }
 
-  async upgradeToPro(userId: number): Promise<User | null> {
+  async upgradeToPro(userId: string): Promise<User | null> {
     return this.updateById(userId, { isPro: true });
   }
 
-  async suspendUser(userId: number): Promise<User | null> {
-    return this.updateById(userId, { status: 'SUSPENDED' });
+  async suspendUser(userId: string): Promise<User | null> {
+    return this.updateById(userId, { status: UserStatus.SUSPENDED });
   }
 
-  async activateUser(userId: number): Promise<User | null> {
-    return this.updateById(userId, { status: 'ACTIVE' });
+  async activateUser(userId: string): Promise<User | null> {
+    return this.updateById(userId, { status: UserStatus.ACTIVE });
+  }
+
+  /**
+  * make password set
+  */
+  async markPasswordSet(id: string): Promise<void> {
+    await this.db
+      .update(usersTable)
+      .set({
+        status: UserStatus.PASSWORD_SET,
+      })
+      .where(eq(usersTable.id, id))
+  }
+
+  async updateLastLogin(id: string): Promise<void> {
+    await this.db
+      .update(usersTable)
+      .set({
+        lastLoginAt: new Date(),
+      })
+      .where(eq(usersTable.id, id))
   }
 
   // ─────────────────────────────────────────────────────────────
@@ -122,7 +147,7 @@ export class UserRepository extends BaseRepository<typeof usersTable, User> {
       page,
       limit,
       where: and(
-        eq(usersTable.status, 'ACTIVE'),
+        eq(usersTable.status, UserStatus.ACTIVE),
       ),
       orderBy: [{ column: 'createdAt', direction: 'desc' }],
     });

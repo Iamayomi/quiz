@@ -1,3 +1,4 @@
+import { OtpStatus, OtpType, PgEnumName, PgTableName, OtpColumn } from '@/common';
 import {
   pgTable,
   uuid,
@@ -7,42 +8,31 @@ import {
   pgEnum,
 } from 'drizzle-orm/pg-core';
 
-export const otpTypeEnum = pgEnum('otp_type', [
-  'EMAIL_VERIFICATION',
-  'PASSWORD_RESET',
-  'LOGIN',
-]);
+export const otpTypeEnum = pgEnum(PgEnumName.OTP_TYPE, OtpType);
 
-export const otpStatusEnum = pgEnum('otp_status', [
-  'PENDING',
-  'VERIFIED',
-  'EXPIRED',
-  'FAILED',
-  'CANCELLED',
-]);
+export const otpStatusEnum = pgEnum(PgEnumName.OTP_STATUS, OtpStatus);
 
-export const otpCodesTable = pgTable(
-  'otp_codes',
+export const otpCodesTable = pgTable(PgTableName.OTP_CODES,
   {
-    id: uuid('id').primaryKey().defaultRandom(),
+    id: uuid(OtpColumn.ID).primaryKey().defaultRandom(),
 
-    reference: varchar('reference', { length: 64 }).notNull(),
-    otp: varchar('otp', { length: 10 }).notNull(), // usually 6-digit string
+    reference: varchar(OtpColumn.REFERENCE, { length: 64 }).notNull(),
+    otp: varchar(OtpColumn.OTP, { length: 10 }).notNull(), // usually 6-digit string
 
-    userId: uuid('user_id').notNull(),
-    email: varchar('email', { length: 255 }).notNull(),
+    userId: uuid(OtpColumn.USER_ID).notNull(),
+    email: varchar(OtpColumn.EMAIL, { length: 255 }).notNull(),
 
-    type: otpTypeEnum('type').default('EMAIL_VERIFICATION').notNull(),
-    status: otpStatusEnum('status').default('PENDING').notNull(),
+    type: otpTypeEnum(OtpColumn.TYPE).default(OtpType.EMAIL_VERIFICATION).notNull(),
+    status: otpStatusEnum(OtpColumn.STATUS).default(OtpStatus.PENDING).notNull(),
 
-    attempts: integer('attempts').default(0).notNull(),
-    maxAttempts: integer('max_attempts').default(3).notNull(),
+    attempts: integer(OtpColumn.ATTEMPTS).default(0).notNull(),
+    maxAttempts: integer(OtpColumn.MAX_ATTEMPTS).default(3).notNull(),
 
-    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
-    verifiedAt: timestamp('verified_at', { withTimezone: true }),
+    expiresAt: timestamp(OtpColumn.EXPIRES_AT, { withTimezone: true }).notNull(),
+    verifiedAt: timestamp(OtpColumn.VERIFIED_AT, { withTimezone: true }),
 
-    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
-    updatedAt: timestamp('updated_at', { withTimezone: true })
+    createdAt: timestamp(OtpColumn.CREATED_AT, { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp(OtpColumn.UPDATED_AT, { withTimezone: true })
       .defaultNow()
       .$onUpdate(() => new Date())
       .notNull(),

@@ -1,5 +1,5 @@
 export enum DepartmentType {
-  ART = 'ART',
-  SCIENCE = 'SCIENCE',
-  COMMERCIAL = 'COMMERCIAL',
+  ART = 'art',
+  SCIENCE = 'science',
+  COMMERCIAL = 'commercial',
 }

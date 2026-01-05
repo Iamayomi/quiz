@@ -5,13 +5,14 @@ import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { and, eq, gte, lt, sql } from 'drizzle-orm';
 import { Otp, NewOtp } from '../types';
 import { otpCodesTable } from '../schema/otp.schema';
-import { StructuredLogger } from '@common/logging/structured-logger';
+import { OtpStatus, StructuredLogger } from '@/common';
+
 
 @Injectable()
 export class OtpRepository {
   private readonly logger = new StructuredLogger(OtpRepository.name);
 
-  constructor(@Inject('DRIZZLE') private db: NodePgDatabase<Record<string, unknown>>) {}
+  constructor(@Inject('DRIZZLE') private db: NodePgDatabase<Record<string, unknown>>) { }
 
   /**
    * Create a new OTP record
@@ -37,7 +38,7 @@ export class OtpRepository {
       .where(
         and(
           eq(otpCodesTable.reference, reference),
-          eq(otpCodesTable.status, 'PENDING'),
+          eq(otpCodesTable.status, OtpStatus.PENDING),
           gte(otpCodesTable.expiresAt, new Date()),
         ),
       )
@@ -57,7 +58,7 @@ export class OtpRepository {
         and(
           eq(otpCodesTable.userId, userId),
           // eq(otpCodesTable.type, type),
-          eq(otpCodesTable.status, 'PENDING'),
+          eq(otpCodesTable.status, OtpStatus.PENDING),
           gte(otpCodesTable.expiresAt, new Date()),
         ),
       )
@@ -70,42 +71,56 @@ export class OtpRepository {
   /**
    * Verify OTP code
    */
-  async verify(reference: string, code: string): Promise<Otp> {
-    const otp = await this.findActiveByReference(reference);
+  // async verify(reference: string, code: string): Promise<Otp> {
+  //   const otp = await this.findActiveByReference(reference);
 
-    if (!otp) {
-      this.logger.warn('OTP verification failed - not found or expired', { reference });
-      throw new BadRequestException('Invalid or expired OTP');
-    }
+  //   if (!otp) {
+  //     this.logger.warn('OTP verification failed - not found or expired', { reference });
+  //     throw new BadRequestException('Invalid or expired OTP');
+  //   }
 
-    if (otp.otp !== code) {
-      await this.incrementAttempts(otp.id);
+  //   if (otp.otp !== code) {
+  //     await this.incrementAttempts(otp.id);
 
-      if (otp.attempts + 1 >= otp.maxAttempts) {
-        await this.markAsFailed(otp.id);
-        throw new BadRequestException('OTP expired due to too many attempts');
-      }
+  //     if (otp.attempts + 1 >= otp.maxAttempts) {
+  //       await this.markAsFailed(otp.id);
+  //       throw new BadRequestException('OTP expired due to too many attempts');
+  //     }
 
-      throw new BadRequestException('Incorrect OTP code');
-    }
+  //     throw new BadRequestException('Incorrect OTP code');
+  //   }
 
-    // Success → mark as verified
-    const [verified] = await this.db
+  //   // Success → mark as verified
+  //   const [verified] = await this.db
+  //     .update(otpCodesTable)
+  //     .set({
+  //       status: 'VERIFIED',
+  //       verifiedAt: new Date(),
+  //     })
+  //     .where(eq(otpCodesTable.id, otp.id))
+  //     .returning();
+
+  //   this.logger.info('OTP verified successfully', {
+  //     reference,
+  //     userId: otp.userId,
+  //     type: otp.type,
+  //   });
+
+  //   return verified;
+  // }
+
+  /**
+  * Update OTP status
+  */
+  async updateOtpStatus(id: string): Promise<void> {
+    await this.db
       .update(otpCodesTable)
       .set({
-        status: 'VERIFIED',
+        status: OtpStatus.VERIFIED,
         verifiedAt: new Date(),
       })
-      .where(eq(otpCodesTable.id, otp.id))
+      .where(eq(otpCodesTable.id, id))
       .returning();
-
-    this.logger.info('OTP verified successfully', {
-      reference,
-      userId: otp.userId,
-      type: otp.type,
-    });
-
-    return verified;
   }
 
   /**
@@ -127,7 +142,7 @@ export class OtpRepository {
     await this.db
       .update(otpCodesTable)
       .set({
-        status: 'FAILED',
+        status: OtpStatus.FAILED,
       })
       .where(eq(otpCodesTable.id, id));
   }
@@ -139,13 +154,13 @@ export class OtpRepository {
     await this.db
       .update(otpCodesTable)
       .set({
-        status: 'CANCELLED',
+        status: OtpStatus.EXPIRED,
       })
       .where(
         and(
           eq(otpCodesTable.userId, userId),
           // eq(otpCodesTable.type, type),
-          eq(otpCodesTable.status, 'PENDING'),
+          eq(otpCodesTable.status, OtpStatus.PENDING),
         ),
       );
   }
@@ -159,7 +174,7 @@ export class OtpRepository {
       .where(
         and(
           lt(otpCodesTable.expiresAt, new Date()),
-          eq(otpCodesTable.status, 'PENDING'),
+          eq(otpCodesTable.status, OtpStatus.PENDING),
         ),
       );
 

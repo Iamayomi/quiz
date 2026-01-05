@@ -1,4 +1,4 @@
-import { AppConfig, CacheConfig, DevelopmentConfig, EnvironmentConfig, HealthConfig, JwtConfig, LoggingConfig, MonitoringConfig, PerformanceConfig, RateLimitConfig, SecurityConfig, SwaggerConfig } from "./config.types";
+import { AppConfig, CacheConfig, DatabaseConfig, DevelopmentConfig, EnvironmentConfig, HealthConfig, JwtConfig, LoggingConfig, MonitoringConfig, OtpConfig, PerformanceConfig, SecurityConfig, SwaggerConfig } from "./config.types";
 
 
 /**
@@ -61,19 +61,70 @@ export const configurationFactory = (): EnvironmentConfig => {
     refresh_expires_in: process.env.JWT_REFRESH_EXPIRES_IN || "7d",
   };
 
-  // Rate Limiting Configuration
-  const rateLimit: RateLimitConfig = {
-    ttl: parseNumber(process.env.RATE_LIMIT_TTL, 60000), // 1 minute
-    limit: parseNumber(process.env.RATE_LIMIT_LIMIT, 100),
-    per_user_limit: parseNumber(process.env.RATE_LIMIT_PER_USER, 1000),
+  // Database Configuration
+  const database: DatabaseConfig = {
+    uri:
+      process.env.DATABASE_URI || 'postgresql://postgres:myserver@localhost:5432/elevot',
+    max_pool_size: parseNumber(process.env.DB_MAX_POOL_SIZE, 10),
+    min_pool_size: parseNumber(process.env.DB_MIN_POOL_SIZE, 5),
+    connect_timeout_ms: parseNumber(process.env.DB_CONNECT_TIMEOUT_MS, 10000),
+    idle_timeout_ms: parseNumber(
+      process.env.DB_IDLE_TIMEOUT_MS,
+      30000,
+    ),
   };
 
   // Security Configuration
   const security: SecurityConfig = {
-    cors_origin: parseArray(process.env.CORS_ORIGIN, ["http://localhost:3001"]),
-    helmet_enabled: parseBoolean(process.env.HELMET_ENABLED, true),
-    compression_enabled: parseBoolean(process.env.COMPRESSION_ENABLED, true),
+    middleware: {
+      cors_origin: parseArray(process.env.CORS_ORIGIN, ["http://localhost:3001"]),
+      helmet_enabled: parseBoolean(process.env.HELMET_ENABLED, true),
+      compression_enabled: parseBoolean(process.env.COMPRESSION_ENABLED, true),
+    },
+    bcrypt: {
+      salt_rounds: parseNumber(process.env.BCRYPT_SALT_ROUNDS, 12),
+    },
+    rate_limit: {
+      ttl: parseNumber(process.env.RATE_LIMIT_TTL, 60000), // 1 minute
+      limit: parseNumber(process.env.RATE_LIMIT_LIMIT, 10), // 10 requests per minute
+      per_user: parseNumber(process.env.RATE_LIMIT_PER_USER, 100), // 100 requests per user per hour
+    },
+    session: {
+      secret:
+        process.env.SESSION_SECRET ||
+        'your-session-secret-key-change-in-production',
+      max_age: parseNumber(process.env.SESSION_MAX_AGE, 24 * 60 * 60 * 1000), // 24 hours
+      secure: parseBoolean(
+        process.env.SESSION_SECURE,
+        process.env.NODE_ENV === 'production',
+      ),
+      http_only: true,
+    },
+    lockout: {
+      max_attempts: parseNumber(process.env.MAX_LOGIN_ATTEMPTS, 5),
+      lockout_duration: parseNumber(
+        process.env.ACCOUNT_LOCKOUT_DURATION,
+        15 * 60 * 1000,
+      ), // 15 minutes
+      reset_after: parseNumber(
+        process.env.LOCKOUT_RESET_AFTER,
+        24 * 60 * 60 * 1000,
+      ), // 24 hours
+    },
   };
+
+  // OTP Configuration
+  const otp: OtpConfig = {
+    length: parseNumber(process.env.OTP_LENGTH, 6),
+    expires_in: parseNumber(process.env.OTP_EXPIRES_IN, 5 * 60 * 1000), // 5 minutes
+    max_attempts: parseNumber(process.env.MAX_OTP_ATTEMPTS, 3),
+    cooldown_period: parseNumber(process.env.OTP_COOLDOWN_PERIOD, 60 * 1000), // 1 minute
+    algorithms: {
+      email: process.env.OTP_EMAIL_ALGORITHM || 'numeric',
+      sms: process.env.OTP_SMS_ALGORITHM || 'numeric',
+    },
+  }
+
 
   // Swagger Configuration
   const swagger: SwaggerConfig = {
@@ -127,35 +178,21 @@ export const configurationFactory = (): EnvironmentConfig => {
   // Cache Configuration
   const cache: CacheConfig = {
     redis: {
-      host: process.env.REDIS_HOST || "localhost",
-      port: parseNumber(process.env.REDIS_PORT, 6379),
+      uri: process.env.REDIS_URI || 'redis://localhost:6379',
       password: process.env.REDIS_PASSWORD,
       db: parseNumber(process.env.REDIS_DB, 0),
-      key_prefix: process.env.REDIS_KEY_PREFIX || "elevot:app:",
-      max_retries_per_request: parseNumber(process.env.REDIS_MAX_RETRIES, 3),
-      retry_delay_on_failover: parseNumber(process.env.REDIS_RETRY_DELAY, 100),
-      lazy_connect: parseBoolean(process.env.REDIS_LAZY_CONNECT, true),
-      keep_alive: parseNumber(process.env.REDIS_KEEP_ALIVE, 30000),
       connect_timeout: parseNumber(process.env.REDIS_CONNECT_TIMEOUT, 10000),
-      command_timeout: parseNumber(process.env.REDIS_COMMAND_TIMEOUT, 5000),
-      max_memory_policy:
-        (process.env.REDIS_MAX_MEMORY_POLICY as string) || "allkeys-lru",
+      lazy_connect: true,
+      max_retries_per_request: parseNumber(process.env.REDIS_MAX_RETRIES, 3),
+      retry_delay_on_failover: parseNumber(
+        process.env.REDIS_RETRY_DELAY,
+        100,
+      ),
     },
     ttl: {
-      validateToken: parseNumber(process.env.CACHE_TTL_VALIDATE_TOKEN, 300), // 5 minutes
-      userProfile: parseNumber(process.env.CACHE_TTL_USER_PROFILE, 600), // 10 minutes
-      userSession: parseNumber(process.env.CACHE_TTL_USER_SESSION, 900), // 15 minutes
-      rateLimitWindow: parseNumber(process.env.CACHE_TTL_RATE_LIMIT_WINDOW, 60), // 1 minute
-      rateLimitCounter: parseNumber(
-        process.env.CACHE_TTL_RATE_LIMIT_COUNTER,
-        60
-      ), // 1 minute
-      serviceHealth: parseNumber(process.env.CACHE_TTL_SERVICE_HEALTH, 30), // 30 seconds
-      serviceDiscovery: parseNumber(
-        process.env.CACHE_TTL_SERVICE_DISCOVERY,
-        300
-      ), // 5 minutes
-      default: parseNumber(process.env.CACHE_TTL_DEFAULT, 300), // 5 minutes
+      session: parseNumber(process.env.CACHE_SESSION_TTL, 24 * 60 * 60), // 24 hours in seconds
+      otp: parseNumber(process.env.CACHE_OTP_TTL, 5 * 60), // 5 minutes in seconds
+      user_cache: parseNumber(process.env.CACHE_USER_TTL, 30 * 60), // 30 minutes in seconds
     },
   };
 
@@ -164,16 +201,17 @@ export const configurationFactory = (): EnvironmentConfig => {
     process.env.METRICS_ENABLED
   )
     ? {
-        metrics_enabled: true,
-        prometheus_port: parseNumber(process.env.PROMETHEUS_PORT, 9090),
-        jaeger_endpoint: process.env.JAEGER_ENDPOINT,
-      }
+      metrics_enabled: true,
+      prometheus_port: parseNumber(process.env.PROMETHEUS_PORT, 9090),
+      jaeger_endpoint: process.env.JAEGER_ENDPOINT,
+    }
     : undefined;
 
   return {
     app,
     jwt,
-    rate_limit: rateLimit,
+    otp,
+    database,
     security,
     swagger,
     logging,
@@ -195,6 +233,10 @@ export const validateConfiguration = (config: EnvironmentConfig): void => {
   // Validate required app settings
   if (!config.app.port || config.app.port < 1 || config.app.port > 65535) {
     errors.push("Invalid PORT: must be a number between 1 and 65535");
+  }
+
+  if (!config.database.uri) {
+    errors.push('Database URI is required');
   }
 
   if (
@@ -221,13 +263,32 @@ export const validateConfiguration = (config: EnvironmentConfig): void => {
     errors.push("JWT_SECRET must be at least 32 characters long");
   }
 
+  // Validate security settings
+  if (config.security.bcrypt.salt_rounds < 10) {
+    errors.push('Bcrypt salt rounds should be at least 10');
+  }
+
+  if (config.security.lockout.max_attempts < 1) {
+    errors.push('Max login attempts must be at least 1');
+  }
+
+  // Validate OTP settings
+  if (config.otp.length < 4 || config.otp.length > 8) {
+    errors.push('OTP length must be between 4 and 8 digits');
+  }
+
+  if (config.otp.expires_in < 60000) {
+    // 1 minute minimum
+    errors.push('OTP expiration must be at least 1 minute');
+  }
+
 
   // Validate rate limiting
-  if (config.rate_limit.ttl < 1000) {
+  if (config.security.rate_limit.ttl < 1000) {
     errors.push("RATE_LIMIT_TTL must be at least 1000ms (1 second)");
   }
 
-  if (config.rate_limit.limit < 1) {
+  if (config.security.rate_limit.limit < 1) {
     errors.push("RATE_LIMIT_LIMIT must be at least 1");
   }
 
@@ -237,10 +298,6 @@ export const validateConfiguration = (config: EnvironmentConfig): void => {
   }
 
   // Validate Cache/Redis configuration
-  if (config.cache.redis.port < 1 || config.cache.redis.port > 65535) {
-    errors.push("REDIS_PORT must be between 1 and 65535");
-  }
-
   if (config.cache.redis.db < 0 || config.cache.redis.db > 15) {
     errors.push("REDIS_DB must be between 0 and 15");
   }
@@ -249,8 +306,25 @@ export const validateConfiguration = (config: EnvironmentConfig): void => {
     errors.push("REDIS_CONNECT_TIMEOUT must be at least 1000ms");
   }
 
-  if (config.cache.redis.command_timeout < 1000) {
-    errors.push("REDIS_COMMAND_TIMEOUT must be at least 1000ms");
+  // Production-specific validations
+  if (config.app.node_env === 'production') {
+    if (
+      config.jwt.secret ===
+      'your-super-secret-jwt-key-change-in-production-min-32-chars'
+    ) {
+      errors.push('Default JWT secret detected in production');
+    }
+
+    if (
+      config.security.session.secret ===
+      'your-session-secret-key-change-in-production'
+    ) {
+      errors.push('Default session secret detected in production');
+    }
+
+    if (!config.security.session.secure) {
+      errors.push('Session cookies should be secure in production');
+    }
   }
 
   // Validate cache TTL values
@@ -286,21 +360,41 @@ export const getConfigurationSummary = (
     environment: config.app.node_env,
     port: config.app.port,
   },
-  features: {
+  database: {
+    connected: !!config.database.uri,
+    pool_size: `${config.database.min_pool_size}-${config.database.max_pool_size}`,
+  },
+  swagger: {
     swagger: config.swagger.enabled,
-    healthChecks: config.health.enabled,
-    compression: config.security.compression_enabled,
-    helmet: config.security.helmet_enabled,
-    cache: Boolean(config.cache),
-    monitoring: Boolean(config.monitoring),
+  },
+  otp: {
+    length: config.otp.length,
+    expires_in_minutes: Math.floor(config.otp.expires_in / 60000),
+    max_attempts: config.otp.max_attempts,
+  },
+  cache: {
+    enabled: !!config.cache.redis.uri,
+    session_ttl_hours: Math.floor(config.cache.ttl.session / 3600),
+    user_cache_ttl_minutes: Math.floor(config.cache.ttl.user_cache / 60),
   },
   security: {
-    corsOrigins: config.security.cors_origin.length,
-    jwtExpiresIn: config.jwt.expires_in,
+    corsOrigins: config.security.middleware.cors_origin.length,
+    compression: config.security.middleware.compression_enabled,
+    helmet: config.security.middleware.helmet_enabled,
+    bcrypt_rounds: config.security.bcrypt.salt_rounds,
+    jwt_expires_in: config.jwt.expires_in,
+    refresh_expires_in: config.jwt.refresh_expires_in,
+    rate_limit_enabled: true,
+    max_login_attempts: config.security.lockout.max_attempts,
+  },
+  monitoring: {
+    metrics_enabled: config.monitoring.metrics_enabled,
+    jaeger_endpoint: config.monitoring.jaeger_endpoint,
+    healthChecks: config.health.enabled,
   },
   performance: {
     requestTimeout: config.performance.request_timeout,
     maxRequestSize: config.performance.max_request_size,
-    rateLimitPerMinute: config.rate_limit.limit,
+    compression_threshold: config.performance.compression_threshold,
   },
 });

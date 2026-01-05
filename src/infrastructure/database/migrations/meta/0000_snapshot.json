@@ -1,5 +1,5 @@
 {
-  "id": "a91e95e6-5355-494f-a2bb-3df16642da2f",
+  "id": "a2897784-36c2-4e20-8beb-627618915a8e",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -39,11 +39,18 @@
           "primaryKey": false,
           "notNull": false
         },
+        "roles": {
+          "name": "roles",
+          "type": "roles[]",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{\"user\",\"student\"}'"
+        },
         "avatar_url": {
           "name": "avatar_url",
           "type": "text",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
         "password_hash": {
           "name": "password_hash",
@@ -60,15 +67,14 @@
         },
         "status": {
           "name": "status",
-          "type": "user_status",
-          "typeSchema": "public",
+          "type": "status",
           "primaryKey": false,
           "notNull": true,
-          "default": "'ACTIVE'"
+          "default": "'pending_verification'"
         },
         "year_of_exams": {
           "name": "year_of_exams",
-          "type": "integer",
+          "type": "text",
           "primaryKey": false,
           "notNull": false
         },
@@ -80,11 +86,10 @@
         },
         "provider": {
           "name": "provider",
-          "type": "auth_provider",
-          "typeSchema": "public",
+          "type": "provider",
           "primaryKey": false,
-          "notNull": false,
-          "default": "'EMAIL'"
+          "notNull": true,
+          "default": "'email'"
         },
         "provider_id": {
           "name": "provider_id",
@@ -137,6 +142,13 @@
           "columns": [
             "username"
           ]
+        },
+        "users_phone_unique": {
+          "name": "users_phone_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "phone"
+          ]
         }
       },
       "policies": {},
@@ -181,18 +193,16 @@
         "type": {
           "name": "type",
           "type": "otp_type",
-          "typeSchema": "public",
           "primaryKey": false,
           "notNull": true,
-          "default": "'EMAIL_VERIFICATION'"
+          "default": "'email_verification'"
         },
         "status": {
           "name": "status",
           "type": "otp_status",
-          "typeSchema": "public",
           "primaryKey": false,
           "notNull": true,
-          "default": "'PENDING'"
+          "default": "'pending'"
         },
         "attempts": {
           "name": "attempts",
@@ -245,51 +255,63 @@
     }
   },
   "enums": {
-    "public.auth_provider": {
-      "name": "auth_provider",
+    "public.provider": {
+      "name": "provider",
       "schema": "public",
       "values": [
-        "EMAIL",
-        "GOOGLE",
-        "APPLE"
+        "email",
+        "google",
+        "apple"
       ]
     },
     "public.department": {
       "name": "department",
       "schema": "public",
       "values": [
-        "ART",
-        "SCIENCE",
-        "COMMERCIAL"
+        "art",
+        "science",
+        "commercial"
       ]
     },
-    "public.user_status": {
-      "name": "user_status",
+    "public.roles": {
+      "name": "roles",
       "schema": "public",
       "values": [
-        "ACTIVE",
-        "SUSPENDED",
-        "DELETED"
+        "user",
+        "student",
+        "admin"
+      ]
+    },
+    "public.status": {
+      "name": "status",
+      "schema": "public",
+      "values": [
+        "active",
+        "inactive",
+        "suspended",
+        "pending_verification",
+        "invited",
+        "password_set",
+        "deleted"
       ]
     },
     "public.otp_status": {
       "name": "otp_status",
       "schema": "public",
       "values": [
-        "PENDING",
-        "VERIFIED",
-        "EXPIRED",
-        "FAILED",
-        "CANCELLED"
+        "pending",
+        "verified",
+        "expired",
+        "failed"
       ]
     },
     "public.otp_type": {
       "name": "otp_type",
       "schema": "public",
       "values": [
-        "EMAIL_VERIFICATION",
-        "PASSWORD_RESET",
-        "LOGIN"
+        "email_verification",
+        "password_reset",
+        "login"
       ]
     }
   },

@@ -4,9 +4,9 @@ import { Request } from "express";
  * Request Utility Functions
  */
 
-interface GrpcLoginRequest {
+interface LoginRequest {
   email?: string;
-  phone_number?: string;
+  username?: string;
   password: string;
   device_info: string;
   ip_address: string;
@@ -234,13 +234,13 @@ export class RequestUtils {
   static transformToLoginRequest(
     loginDto: { identifier: string; password: string },
     headers?: Record<string, string | string[]>
-  ): GrpcLoginRequest {
+  ): LoginRequest {
     const isEmail = loginDto.identifier.includes("@");
 
     return {
       ...(isEmail
         ? { email: loginDto.identifier }
-        : { phone_number: loginDto.identifier }),
+        : { username: loginDto.identifier }),
       password: loginDto.password,
       device_info: this.getDeviceInfo(headers),
       ip_address: this.getClientIpFromHeaders(headers),

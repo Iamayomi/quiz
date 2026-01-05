@@ -7,12 +7,13 @@ import {
   IsIn,
   IsPhoneNumber,
   Matches,
+  IsEnum,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { DepartmentType } from '@common/enums';
+import { AuthProvider, DepartmentType } from '@/common';
 
 export class RegisterDto {
-  @ApiProperty({ example: 'john@example.com', description: 'User email address' })
+  @ApiProperty({ example: 'user@example.com', description: 'User email address' })
   @IsEmail({}, { message: 'Invalid email format' })
   email: string;
 
@@ -40,17 +41,18 @@ export class RegisterDto {
   // @IsPhoneNumber()
   // phone?: string;
 
-  @ApiPropertyOptional({ example: 2025, description: 'Year of university entrance/exams' })
+  @ApiPropertyOptional({ example: '2025', description: 'Year of university entrance/exams' })
   @IsOptional()
-  @IsInt()
-  yearOfExams?: number;
+  @IsString()
+  yearOfExams?: string;
 
-  @ApiProperty({
+  @ApiPropertyOptional({
     description: "Department type",
     example: DepartmentType.SCIENCE,
     enum: DepartmentType,
   })
   @IsOptional()
   @IsString()
-  department?: string;
+  @IsEnum(DepartmentType, { message: 'department must be one of arts, science and commercial' })
+  department?: DepartmentType;
 }

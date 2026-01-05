@@ -1,12 +1,12 @@
 export enum OtpType {
-  EMAIL_VERIFICATION = 'EMAIL_VERIFICATION',
-  PASSWORD_RESET = 'PASSWORD_RESET',
-  LOGIN = 'LOGIN',
+  EMAIL_VERIFICATION = 'email_verification',
+  PASSWORD_RESET = 'password_reset',
+  LOGIN = 'login',
 }
 
 export enum OtpStatus {
-  PENDING = 'PENDING',
-  VERIFIED = 'VERIFIED',
-  EXPIRED = 'EXPIRED',
-  FAILED = 'FAILED',
+  PENDING = 'pending',
+  VERIFIED = 'verified',
+  EXPIRED = 'expired',
+  FAILED = 'failed',
 }

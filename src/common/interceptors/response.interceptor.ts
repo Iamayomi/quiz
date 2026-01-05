@@ -13,7 +13,7 @@ import { MESSAGE_KEY } from '../decorators';
 
 @Injectable()
 export class ResponseInterceptor implements NestInterceptor {
-  constructor(private reflector: Reflector) {}
+  constructor(private reflector: Reflector) { }
 
   intercept(context: ExecutionContext, next: CallHandler): Observable<any> {
     const ctx = context.switchToHttp();
@@ -39,7 +39,7 @@ export class ResponseInterceptor implements NestInterceptor {
 
         return {
           statusCode: res.statusCode || 200,
-          response: message,
+          message: message,
           data,
           timestamp: new Date().toISOString(),
           path,

@@ -11,30 +11,30 @@ import { OtpRepository } from '../../../infrastructure/database/repository/otp.r
 export class VerifyOtpUseCase {
   private readonly logger = new StructuredLogger(VerifyOtpUseCase.name);
 
-  constructor(private readonly otpRepository: OtpRepository) {}
+  constructor(private readonly otpRepository: OtpRepository) { }
 
   /**
    * Delegates verification logic to the repository.verify method which
    * enforces expiry/attempts/mark-as-failed and throws BadRequestException on errors.
    */
-  async execute(request: VerifyOtpRequest): Promise<VerifyOtpResponse> {
-    const { reference, providedOtp } = request;
+  // async execute(request: VerifyOtpRequest): Promise<VerifyOtpResponse> {
+  //   const { reference, providedOtp } = request;
 
-    // repository.verify throws BadRequestException for invalid/expired/too-many attempts
-    const verified = await this.otpRepository.verify(reference, providedOtp);
+  // repository.verify throws BadRequestException for invalid/expired/too-many attempts
+  // const verified = await this.otpRepository.verify(reference, providedOtp);
 
-    this.logger.info('OTP verified', {
-      reference,
-      id: verified.id,
-      userId: verified.userId,
-      type: verified.type,
-    });
+  // this.logger.info('OTP verified', {
+  //   reference,
+  //   id: verified.id,
+  //   userId: verified.userId,
+  //   type: verified.type,
+  // });
 
-    return {
-      success: true,
-      user_id: verified.userId,
-      email: verified.email,
-      type: verified.type as OtpType,
-    };
-  }
+  // return {
+  //   success: true,
+  //   user_id: verified.userId,
+  //   email: verified.email,
+  //   type: verified.type as OtpType,
+  // };
+  // }
 }

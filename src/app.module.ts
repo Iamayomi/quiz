@@ -7,9 +7,9 @@ import { MainBootstrapModule } from "./bootstrap/main.bootstrap";
 import { configurationFactory } from "./config";
 import { LoggingInterceptor, ResponseInterceptor } from "./common/interceptors";
 import { HttpExceptionFilter, RATE_LIMIT_CONSTANTS } from "./common";
-import { DatabaseModule } from './infrastructure/database/database.module';
-import { InfrastructureModule } from "infrastructure/infrastructure.module";
-import { PresentationModule } from "presentation/presentation.module";
+import { PresentationModule } from "./presentation/presentation.module";
+import { InfrastructureModule } from "./infrastructure/infrastructure.module";
+
 
 /**
  * Gateway Service Root Module

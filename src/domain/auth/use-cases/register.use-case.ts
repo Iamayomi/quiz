@@ -1,9 +1,10 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { OtpType, OtpUtil, PasswordUtils } from "../../../common";
 import { BadRequestException } from "@nestjs/common";
-import { StoreOtpUseCase } from "domain/otp/use-cases/store-otp.use-case";
-import { Department, UserRepository } from "../../../infrastructure";
-import { RegisterDto } from "../../../presentation/auth/dto/register.dto";
+import { StoreOtpUseCase } from "@/domain/otp/use-cases";
+import { RegisterDto } from "@/presentation/auth/dto";
+import { Department, User, UserRepository } from "@/infrastructure";
+import { AuthResponses } from "../responses/auth.response";
 
 
 /**
@@ -15,15 +16,20 @@ export class RegisterUseCase {
   private readonly logger = new Logger(RegisterUseCase.name);
 
   constructor(
-    private userRepo: UserRepository,
+    private userRepository: UserRepository,
     private readonly storeOtpUseCase: StoreOtpUseCase,
     private readonly passwordUtils: PasswordUtils,
     private readonly otpUtil: OtpUtil,
   ) { }
 
-  async execute(payload: RegisterDto) {
+  async execute(payload: RegisterDto): Promise<{
+    user: User;
+    email_verification_required: boolean;
+    verification_reference: string;
+  }> {
+    this.logger.log(`📝 Creating user: ${payload.email}`);
 
-    const exists = await this.userRepo.findByEmail(payload.email);
+    const exists = await this.userRepository.findByEmail(payload.email);
 
     if (exists) throw new BadRequestException('Email already registered');
 
@@ -31,15 +37,16 @@ export class RegisterUseCase {
     const { passwordHash, verificationReference, verificationOtp } =
       await this.prepareRegistrationData(payload);
 
-    const user = await this.userRepo.createUser({
+    const user = await this.userRepository.createUser({
       email: payload.email,
       fullName: payload.fullName,
       passwordHash: passwordHash.hash,
       // username: payload.username,
       // phone: payload.phone,
       yearOfExams: payload.yearOfExams,
-      department: payload.department as Department,
+      department: payload.department,
     });
+
     // Store OTP for verification
     await this.storeOtpUseCase.execute({
       reference: verificationReference,
@@ -48,7 +55,12 @@ export class RegisterUseCase {
       email: user.email,
       type: OtpType.EMAIL_VERIFICATION,
     });
-    return { user };
+
+    return AuthResponses.registerSuccess({
+      user,
+      verification_reference: verificationReference,
+      // request: request,
+    });
   }
 
 

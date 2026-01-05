@@ -31,11 +31,10 @@ import { SwaggerBootstrap } from "./swagger.bootstrap";
 @Injectable()
 export class ApplicationBootstrap
   implements
-    IBootstrap,
-    ISecurityBootstrap,
-    IValidationBootstrap,
-    IHealthBootstrap
-{
+  IBootstrap,
+  ISecurityBootstrap,
+  IValidationBootstrap,
+  IHealthBootstrap {
   private readonly logger = new Logger(ApplicationBootstrap.name);
 
   constructor(
@@ -189,7 +188,7 @@ export class ApplicationBootstrap
    * Configure CORS
    */
   configureCors(app: INestApplication): void {
-    const securityConfig = this.configService.get("security")!;
+    const securityConfig = this.configService.get("security.middleware", { infer: true })!;
 
     app.enableCors({
       origin: securityConfig.cors_origin.includes("*")
@@ -226,7 +225,7 @@ export class ApplicationBootstrap
    */
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   configureRateLimit(app: INestApplication): void {
-    const rateLimitConfig = this.configService.get("rate_limit")!;
+    const rateLimitConfig = this.configService.get('security.rate_limit', { infer: true })!;
 
     // Rate limiting is configured globally in app.module.ts via ThrottlerModule
     // Here we can add additional custom rate limiting logic if needed
@@ -240,7 +239,7 @@ export class ApplicationBootstrap
       `Global rate limit: ${rateLimitConfig.limit} requests per minute`
     );
     this.logger.log(
-      `👤 Per-user rate limit: ${rateLimitConfig.per_user_limit} requests per hour`
+      `👤 Per-user rate limit: ${rateLimitConfig.per_user} requests per hour`
     );
   }
 

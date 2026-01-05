@@ -1,18 +1,7 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import {
-  AppConfig,
-  DevelopmentConfig,
-  EnvironmentConfig,
-  HealthConfig,
-  JwtConfig,
-  LoggingConfig,
-  MonitoringConfig,
-  PerformanceConfig,
-  RateLimitConfig,
-  SecurityConfig,
-  SwaggerConfig,
-} from "./config.types";
+import { AppConfig, CacheConfig, DatabaseConfig, DevelopmentConfig, EnvironmentConfig, HealthConfig, JwtConfig, LoggingConfig, MonitoringConfig, OtpConfig, PerformanceConfig, SecurityConfig, SwaggerConfig } from "./config.types";
+
 
 /**
  * Configuration Helper Service
@@ -20,11 +9,10 @@ import {
  */
 @Injectable()
 export class ConfigHelper {
-  constructor(private configService: ConfigService<EnvironmentConfig>) {}
-
+  constructor(private configService: ConfigService<EnvironmentConfig>) { }
   /**
-   * Get application configuration
-   */
+    * Get application configuration
+    */
   get app(): AppConfig {
     return this.configService.get<AppConfig>("app", { infer: true })!;
   }
@@ -37,12 +25,17 @@ export class ConfigHelper {
   }
 
   /**
-   * Get rate limiting configuration
+  * Get OTP configuration
+  */
+  get otp(): OtpConfig {
+    return this.configService.get<OtpConfig>("otp", { infer: true })!;
+  }
+
+  /**
+   * Get Database Configuration
    */
-  get rateLimit(): RateLimitConfig {
-    return this.configService.get<RateLimitConfig>("rateLimit", {
-      infer: true,
-    })!;
+  get database(): DatabaseConfig {
+    return this.configService.get<DatabaseConfig>("otp", { infer: true })!;
   }
 
   /**
@@ -94,9 +87,8 @@ export class ConfigHelper {
   /**
    * Get Cache configuration
    */
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  get cache(): any {
-    return this.configService.get("cache");
+  get cache(): CacheConfig {
+    return this.configService.get("cache", { infer: true });
   }
 
   /**
@@ -107,8 +99,8 @@ export class ConfigHelper {
   }
 
   /**
-   * Environment checks
-   */
+ * Environment checks
+ */
   get isDevelopment(): boolean {
     return this.app.node_env === "development";
   }
@@ -156,7 +148,7 @@ export class ConfigHelper {
    * Get CORS origins
    */
   getCorsOrigins(): string[] {
-    return this.security.cors_origin;
+    return this.security.middleware.cors_origin;
   }
 
   /**
@@ -164,8 +156,8 @@ export class ConfigHelper {
    */
   isOriginAllowed(origin: string): boolean {
     return (
-      this.security.cors_origin.includes(origin) ||
-      this.security.cors_origin.includes("*")
+      this.security.middleware.cors_origin.includes(origin) ||
+      this.security.middleware.cors_origin.includes("*")
     );
   }
 
@@ -205,13 +197,13 @@ export class ConfigHelper {
     return [
       {
         name: "global",
-        ttl: this.rateLimit.ttl,
-        limit: this.rateLimit.limit,
+        ttl: this.security.rate_limit.ttl,
+        limit: this.security.rate_limit.limit,
       },
       {
         name: "per-user",
         ttl: 3600000, // 1 hour
-        limit: this.rateLimit.per_user_limit,
+        limit: this.security.rate_limit.per_user,
       },
     ];
   }
@@ -233,21 +225,6 @@ export class ConfigHelper {
     return this.getLogLevels().includes(level.toLowerCase());
   }
 
-  /**
-   * Get Redis connection options
-   */
-  getRedisOptions():
-    | { host: string; port: number; password?: string; db: number }
-    | undefined {
-    if (!this.cache) return undefined;
-
-    return {
-      host: this.cache.redis.host,
-      port: this.cache.redis.port,
-      password: this.cache.redis.password,
-      db: this.cache.redis.db,
-    };
-  }
 
   /**
    * Get Swagger base URL
@@ -333,9 +310,9 @@ export class ConfigHelper {
         debug: this.isDebugMode,
       },
       security: {
-        helmet: this.security.helmet_enabled,
-        compression: this.security.compression_enabled,
-        corsOrigins: this.security.cors_origin.length,
+        helmet: this.security.middleware.helmet_enabled,
+        compression: this.security.middleware.compression_enabled,
+        corsOrigins: this.security.middleware.cors_origin.length,
       },
     };
   }

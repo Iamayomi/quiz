@@ -3,6 +3,8 @@ import { ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 import { DatabaseModule, UserRepository } from './database';
 import { OtpRepository } from './database/repository/otp.repository';
+import { BearerTokenGuard, JwtGenerationService, JwtValidationService, SessionService } from './auth';
+import { CacheModule, RedisCacheService } from './cache';
 
 
 @Module({
@@ -11,31 +13,32 @@ import { OtpRepository } from './database/repository/otp.repository';
     DatabaseModule,
 
     // JWT configuration
-    // JwtModule.registerAsync({
-    //   useFactory: (configService: ConfigService) => ({
-    //     secret: configService.get<string>('jwt.secret', 'dev-secret-key'),
-    //     signOptions: {
-    //       expiresIn: configService.get<string>('jwt.expires_in', '24h'),
-    //     },
-    //   }),
-    //   inject: [ConfigService],
-    // }),
+    JwtModule.registerAsync({
+      useFactory: (configService: ConfigService) => ({
+        secret: configService.get<string>('jwt.secret', 'dev-secret-key'),
+        signOptions: {
+          expiresIn: configService.get<string>('jwt.expires_in', '24h') as any,
+        },
+      }),
+      inject: [ConfigService],
+    }),
 
- 
+    // Redis Cache
+    CacheModule,
   ],
   providers: [
     // Database repositories
     UserRepository,
-    OtpRepository
+    OtpRepository,
 
     // Auth services
-    // JwtValidationService,
-    // JwtGenerationService,
-    // SessionService,
-    // BearerTokenGuard,
+    JwtValidationService,
+    JwtGenerationService,
+    SessionService,
+    BearerTokenGuard,
     // AdminGuard,
     // SystemAdminGuard,
-    // RedisCacheService,
+    RedisCacheService,
   ],
   exports: [
     // Re-export database module so its providers (e.g., BranchRepository)
@@ -44,21 +47,21 @@ import { OtpRepository } from './database/repository/otp.repository';
 
     // Repositories
     UserRepository,
-    OtpRepository
+    OtpRepository,
 
 
     // Auth services
-    // JwtValidationService,
-    // JwtGenerationService,
-    // SessionService,
-    // BearerTokenGuard,
+    JwtValidationService,
+    JwtGenerationService,
+    SessionService,
+    BearerTokenGuard,
     // AdminGuard,
 
     // JWT service
-    // JwtModule,
+    JwtModule,
 
     // Redis Cache
-    // RedisCacheService,
+    RedisCacheService,
   ],
 })
-export class InfrastructureModule {}
+export class InfrastructureModule { }

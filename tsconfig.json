@@ -17,17 +17,31 @@
     "noImplicitAny": false,
     "strictBindCallApply": false,
     "useDefineForClassFields": false,
+    "forceConsistentCasingInFileNames": true,
     "noFallthroughCasesInSwitch": false,
     "paths": {
-      "@common/*": [
+      "@/*": [
+        "src/*"
+      ],
+      "@/domain/*": [
+        "src/domain/*"
+      ],
+      "@/use-cases/*": [
+        "src/use-cases/*"
+      ],
+      "@/infrastructure/*": [
+        "src/infrastructure/*"
+      ],
+      "@/presentation/*": [
+        "src/presentation/*"
+      ],
+      "@/common/*": [
         "src/common/*"
       ],
-      "*": [
-        "node_modules/*",
-        "src/*"
+      "@/config/*": [
+        "src/config/*"
       ]
-    },
-    "forceConsistentCasingInFileNames": true
+    }
   },
   "include": [
     "src/**/*",
@@ -35,6 +49,7 @@
   ],
   "exclude": [
     "node_modules",
-    "dist"
+    "dist",
+    "test/**/*.e2e-spec.ts"
   ]
 }
