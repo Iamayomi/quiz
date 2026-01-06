@@ -1,11 +1,9 @@
-import { Body, Controller, HttpCode, HttpStatus, Post, Req, UseGuards } from "@nestjs/common";
+import { BadRequestException, Body, Controller, HttpCode, HttpStatus, Post, Req, UseGuards } from "@nestjs/common";
 import { Request } from "express";
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger";
-import { LoginDto, LogoutDto, RegisterDto, VerifyOtpDto } from "../dto";
-import { HttpBearerToken, HttpUserId, Message, RequestUtils } from "@/common";
-import { VerifyOtpUseCase, RegisterUseCase } from "@/domain/auth";
-import { LoginUseCase } from "@/domain/auth/use-cases/login.use-case";
-import { LogoutUseCase } from "@/domain/auth/use-cases/logout.use-case";
+import { ChangePasswordDto, ForgotPasswordDto, InviteAdminDto, LoginDto, LogoutDto, RefreshTokenDto, RegisterDto, ResendVerificationDto, ResetPasswordDto, RevokeSessionDto, ValidateTokenDto, VerifyOtpDto } from "../dto";
+import { HttpUserId, Message, RequestUtils } from "@/common";
+import { VerifyOtpUseCase, RegisterUseCase, ForgotPasswordUseCase, ResendVerificationUseCase, LogoutUseCase, LoginUseCase, ResetPasswordUseCase, ChangePasswordUseCase, InviteAdminUseCase, RevokeSessionUseCase, RefreshTokenUseCase, ValidateTokenUseCase } from "@/domain/auth";
 import { BearerTokenGuard } from "@/infrastructure/auth";
 
 
@@ -16,7 +14,15 @@ export class AuthController {
   constructor(private readonly registerUseCase: RegisterUseCase,
     private readonly authVerifyOtpUseCase: VerifyOtpUseCase,
     private readonly loginUseCase: LoginUseCase,
-    private readonly logoutUseCase: LogoutUseCase
+    private readonly logoutUseCase: LogoutUseCase,
+    private readonly forgotPasswordUseCase: ForgotPasswordUseCase,
+    private readonly resendVerificationUseCase: ResendVerificationUseCase,
+    private readonly resetPasswordUseCase: ResetPasswordUseCase,
+    private readonly changePasswordUseCase: ChangePasswordUseCase,
+    private readonly inviteAdminUseCase: InviteAdminUseCase,
+    private readonly revokeSessionUseCase: RevokeSessionUseCase,
+    private readonly refreshTokenUseCase: RefreshTokenUseCase,
+    private readonly validateTokenUseCase: ValidateTokenUseCase,
   ) { }
 
 
@@ -44,8 +50,8 @@ export class AuthController {
     - **Production:** verification_reference is dynamically generated
 
     **Response Structure:**
-    - **Success:** Returns gRPC response structure (pass-through from auth service)
-    - **Errors:** Transformed to gateway HTTP format by exception filter
+    - **Success:** Returns response structure (pass-through from auth service)
+    - **Errors:**  Returns HTTP format by exception filter
 
     **Next Steps for Frontend:**
     1. Show success message to user
@@ -97,7 +103,7 @@ export class AuthController {
     **Response Structure:**
     - **Success:** Returns verification status, updated user data, and optional tokens
     - **Password Reset:** Includes reset_password_reference for the reset endpoint
-    - **Errors:** Transformed to gateway HTTP format by exception filter
+    - **Errors:** Returns HTTP format by exception filter
 
     **Development/Staging Notes:**
     - Fixed OTP code \`"123456"\` works for all verification references
@@ -119,7 +125,7 @@ export class AuthController {
   })
   @ApiResponse({
     status: HttpStatus.OK,
-    description: "OTP verified successfully - returns gRPC structure"
+    description: "OTP verified successfully"
   })
   async verifyOtp(
     @Body() verifyOtpDto: VerifyOtpDto,
@@ -153,7 +159,7 @@ export class AuthController {
     **Response Structure:**
     - **Success:** Returns user data, JWT tokens, and session information
     - **OTP Required:** Returns user data with \`otp_required: true\` and reference
-    - **Errors:** Transformed to gateway HTTP format by exception filter
+    - **Errors:** Returns HTTP format by exception filter
 
     **Security Features:**
     - Password hashing with bcrypt
@@ -225,7 +231,7 @@ export class AuthController {
 
     **Response Structure:**
     - **Success:** Returns logout confirmation with timestamp
-    - **Errors:** Transformed to gateway HTTP format by exception filter
+    - **Errors:** Returns HTTP format by exception filter
 
     **Security Features:**
     - Immediate JWT token blacklisting
@@ -251,8 +257,8 @@ export class AuthController {
     status: HttpStatus.OK,
     description: "Logout successful",
   })
-  @UseGuards(BearerTokenGuard)
   @ApiBearerAuth('JWT-auth')
+  @UseGuards(BearerTokenGuard)
   async logout(
     @Body() logoutDto: LogoutDto,
     @HttpUserId() userId: string,
@@ -264,5 +270,430 @@ export class AuthController {
         revoke_all_sessions: logoutDto.revoke_all_sessions ?? false,
       },
     );
+  }
+
+  @Message("Forgot password successfully")
+  @Post("forgot-password")
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: "Forgot password",
+    description: `
+    **Forgot Password Flow**
+
+    Initiates password reset process by sending reset instructions to user's email.
+
+    **Process:**
+    1. Validates email format and checks if user exists
+    2. Generates secure reset reference and OTP
+    3. Sends password reset email with instructions
+    4. Returns reset reference for tracking
+
+    **Response Structure:**
+    - **Success:** Returns reset reference and timestamp
+    - **Errors:** Returns HTTP format by exception filter
+
+    **Development/Staging Notes:**
+    - Reset emails are sent to configured test email service
+    - **Production:** Uses production email service (SendGrid, SES, etc.)
+
+    **Next Steps for Frontend:**
+    1. Show success message to user
+    2. Navigate to "check email" screen
+    3. Wait for user to click reset link or enter OTP
+    4. Use reset reference for password reset API call
+
+    **Error Handling:**
+    - \`400\`: Invalid email format or missing email
+    - \`404\`: Email address not found in system
+    - \`429\`: Too many reset attempts
+    - \`500\`: Internal server error
+    `,
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: "Reset instructions sent successfully",
+  })
+  async forgotPassword(
+    @Body() forgotPasswordDto: ForgotPasswordDto,
+  ): Promise<any> {
+    return this.forgotPasswordUseCase.execute(
+      forgotPasswordDto,
+    );
+  }
+
+  @Message("Verification resent successfully")
+  @Post("resend-verification")
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: "Resend verification code",
+    description: `
+    **Resend Verification Flow**
+
+    Resends verification code (OTP) to user's email.
+
+    **Process:**
+    1. Validates email
+    2. Checks if user exists in the system
+    3. Generates new OTP/verification code
+    4. Sends verification via email
+    5. Returns new verification reference
+
+    **Response Structure:**
+    - **Success:** Returns new OTP reference and timestamp
+    - **Errors:** Returns HTTP format by exception filter
+
+    **Usage Scenarios:**
+    - User didn't receive initial verification email
+    - Previous verification code expired
+    - User requested new verification code
+
+    **Next Steps for Frontend:**
+    1. Show success message to user
+    2. Navigate to verification screen if not already there
+    3. Use new \`otp_reference\` for verification API call
+    4. Start new countdown timer for OTP expiration
+
+    **Error Handling:**
+    - \`400\`: Invalid email format or missing email
+    - \`404\`: Email not found in system
+    - \`429\`: Too many resend attempts
+    - \`500\`: Internal server error
+    `,
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: "Verification code resent successfully",
+  })
+  async resendVerification(
+    @Body() resendVerificationDto: ResendVerificationDto,
+  ): Promise<any> {
+    return this.resendVerificationUseCase.execute(
+      resendVerificationDto,
+    );
+  }
+
+  @Message("Password reset successfully")
+  @Post("reset-password")
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: "Reset password",
+    description: `
+    **Reset Password Flow**
+
+    Completes password reset process using the verified reset reference returned by OTP verification.
+
+    **Process:**
+    1. Validates reset reference and new password format
+    2. Checks if reference has a verified OTP and is not expired
+    3. Updates user's password with new secure hash
+    4. Invalidates reset reference after successful reset
+    5. Optionally logs out all existing sessions
+
+    **Response Structure:**
+    - **Success:** Returns timestamp of password reset
+    - **Errors:** Returns HTTP format by exception filter
+
+    **Security Features:**
+    - Reset tokens expire after configurable time (15-30 minutes)
+    - Tokens are single-use only
+    - New password is hashed with bcrypt
+    - All existing sessions can be invalidated
+
+    **Next Steps for Frontend:**
+    1. Show success message
+    2. Redirect to login page
+    3. Clear any stored authentication data
+    4. Prompt user to login with new password
+
+    **Error Handling:**
+    - \`400\`: Invalid token format, weak password, or validation errors
+    - \`401\`: Invalid or expired reset reference
+    - \`404\`: Reset reference not found
+    - \`500\`: Internal server error
+    `,
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: "Password reset successfully",
+  })
+  async resetPassword(
+    @Body() resetPasswordDto: ResetPasswordDto,
+  ): Promise<any> {
+    const { reset_reference, new_password } = resetPasswordDto;
+
+    if (!reset_reference) {
+      throw new BadRequestException("reset_reference is required");
+    }
+
+    if (!new_password) {
+      throw new BadRequestException("new_password is required");
+    }
+
+    return this.resetPasswordUseCase.execute(resetPasswordDto);
+  }
+
+  @Message("Password changed successfully")
+  @Post("change-password")
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: "Change password",
+    description: `
+    **Change Password Flow**
+
+    Allows authenticated users to change their password with current password verification.
+
+    **Process:**
+    1. Validates current password and new password format
+    2. Verifies user's current password against database
+    3. Ensures new password meets security requirements
+    4. Updates password with new secure hash
+    5. Optionally logs out other sessions (keep current)
+
+    **Response Structure:**
+    - **Success:** Returns timestamp of password change
+    - **Errors:** Returns HTTP format by exception filter
+
+    **Security Features:**
+    - Requires current password verification
+    - New password strength validation
+    - Secure password hashing with bcrypt
+    - Session management options
+
+    **Authentication Required:**
+    - User must be logged in (JWT Bearer token required in Authorization header)
+    - User ID automatically extracted from authenticated JWT token (Google Cloud standard)
+    - No need to provide user_id in request body
+
+    **Next Steps for Frontend:**
+    1. Show success message
+    2. Keep user logged in (current session)
+    3. Update UI to reflect password change
+    4. Optionally prompt for re-authentication
+
+    **Error Handling:**
+    - \`400\`: Invalid current password, weak new password, validation errors
+    - \`401\`: Invalid current password or missing/invalid JWT token
+    - \`403\`: Insufficient permissions or account restrictions
+    - \`404\`: User not found
+    - \`500\`: Internal server error
+    `,
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: "Password changed successfully",
+  })
+  @ApiBearerAuth('JWT-auth')
+  @UseGuards(BearerTokenGuard)
+  async changePassword(
+    @Body() changePasswordDto: ChangePasswordDto,
+    @HttpUserId() userId: string,
+  ): Promise<any> {
+    return this.changePasswordUseCase.execute(
+      {
+        ...changePasswordDto,
+        user_id: userId, // Override with authenticated user ID
+      },
+    );
+  }
+
+  @Message("Admin invite created successfully")
+  @Post("invite")
+  @HttpCode(HttpStatus.CREATED)
+  @ApiBearerAuth('JWT-auth')
+  @UseGuards(BearerTokenGuard)
+  @ApiOperation({
+    summary: "Invite a new admin user",
+    description:
+      "Allows a system administrator to invite a new admin or support user to the Elevot back office.",
+  })
+  @ApiResponse({
+    status: HttpStatus.CREATED,
+    description: "Admin invite created successfully",
+  })
+  async inviteAdmin(
+    @Body() inviteDto: InviteAdminDto,
+    @HttpUserId() inviterId: string,
+  ): Promise<any> {
+    return this.inviteAdminUseCase.execute(
+      {
+        ...inviteDto,
+        invited_by: inviterId,
+      });
+  }
+
+  @Message("Revoke a user session Successfully")
+  @Post("revoke-session")
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: "Revoke a user session",
+    description: `
+    **Session Revocation Flow**
+
+    Revokes active user session and invalidates associated tokens.
+
+    **Process:**
+    1. Validates session identifier and revocation parameters
+    2. Locates active session in session store
+    3. Invalidates JWT refresh token
+    4. Removes session from active session tracking
+    5. Updates user's session history for security audit
+
+    **Response Structure:**
+    - **Success:** Returns revocation confirmation and timestamp
+    - **Errors:** Returns HTTP format by exception filter
+
+    **Usage Scenarios:**
+    - User logout from specific device
+    - Admin force logout for security
+    - Session cleanup after password change
+    - Device management operations
+
+    **Security Features:**
+    - Immediate token invalidation
+    - Session audit trail maintenance
+    - Cross-device session management
+    - Security event logging
+
+    **Next Steps for Frontend:**
+    1. Clear local authentication data
+    2. Redirect to login screen
+    3. Update device/session management UI
+    4. Show success confirmation message
+
+    **Error Handling:**
+    - \`400\`: Invalid session ID or malformed request
+    - \`404\`: Session not found or already revoked
+    - \`429\`: Too many revocation attempts
+    - \`500\`: Internal server error
+    `,
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: "Revoke a user session successfully",
+  })
+  async revokeSession(
+    @Body() revokeSessionDto: RevokeSessionDto,
+  ): Promise<any> {
+    return this.revokeSessionUseCase.execute(revokeSessionDto);
+  }
+
+  @Message("Token refreshed successfully")
+  @Post("refresh-token")
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: "Refresh access token",
+    description: `
+    **Token Refresh Flow**
+
+    Refreshes JWT access token using valid refresh token with enhanced security.
+
+    **Process:**
+    1. Validates refresh token signature and expiration
+    2. Verifies refresh token against session store
+    3. Checks user account status and permissions
+    4. Generates new access and refresh tokens (token rotation)
+    5. Blacklists old refresh token for security
+    6. Updates session with new token information
+    7. Returns fresh authentication tokens
+
+    **Token Rotation Security:**
+    - Old refresh token is immediately blacklisted
+    - New refresh token issued with extended expiration
+    - Session data updated with device tracking
+    - All tokens include correlation ID for request tracing
+
+    **Request Requirements:**
+    - Valid refresh token (not expired or blacklisted)
+    - Active user session
+    - User account must be active and verified
+
+    **Response Structure:**
+    - **Success:** Returns new access_token and refresh_token
+    - **Errors:** Specific error codes for different failure scenarios
+
+    **Security Features:**
+    - Token rotation prevents token reuse attacks
+    - Device fingerprinting for session validation
+    - IP address tracking for security monitoring
+    - Automatic blacklisting of compromised tokens
+
+    **Frontend Integration:**
+    1. Store new tokens securely (replace old ones)
+    2. Update Authorization headers for future requests
+    3. Reset token refresh timers/schedulers
+    4. Handle token refresh in interceptors/middleware
+
+    **Error Handling:**
+    - \`401\`: Invalid, expired, or blacklisted refresh token
+    - \`403\`: User account inactive, suspended, or deleted
+    - \`404\`: Session not found or expired
+    - \`429\`: Too many refresh attempts (rate limiting)
+    - \`500\`: Internal server error
+    `,
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: "Token refreshed successfully",
+  })
+  async refreshToken(
+    @Body() refreshTokenDto: RefreshTokenDto,
+    @Req() req: Request
+  ): Promise<any> {
+    const refreshRequest = RequestUtils.enrichRequest(
+      { refresh_token: refreshTokenDto.refresh_token },
+      req.headers
+    );
+    return this.refreshTokenUseCase.execute(refreshRequest);
+  }
+
+  @Message("Validate access token Successfully")
+  @Post("validate-token")
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: "Validate access token and resolve session",
+    description: `
+    **Token Validation Flow**
+
+    Validates JWT access token and resolves associated user session information.
+
+    **Process:**
+    1. Validates JWT token format and signature
+    2. Checks token expiration and validity
+    3. Resolves user session from token claims
+    4. Returns user data and session information
+    5. Verifies token has not been revoked
+
+    **Response Structure:**
+    - **Success:** Returns user data, session info, and token validation status
+    - **Errors:** Returns HTTP format by exception filter
+
+    **Usage Scenarios:**
+    - API gateway token validation
+    - Middleware authentication checks
+    - Session verification for protected routes
+    - User context resolution from tokens
+
+    **Next Steps for Frontend:**
+    1. Use returned user data for UI personalization
+    2. Update application state with session information
+    3. Handle token refresh if needed
+    4. Store validated session context
+
+    **Error Handling:**
+    - \`400\`: Invalid token format or malformed request
+    - \`401\`: Expired token, invalid signature, or revoked token
+    - \`404\`: Token not found or user session not found
+    - \`500\`: Internal server error
+    `,
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: "Validate access token successfully",
+
+  })
+  async validateToken(
+    @Body() validateTokenDto: ValidateTokenDto,
+  ): Promise<any> {
+    return this.validateTokenUseCase.execute(validateTokenDto);
   }
 }

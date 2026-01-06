@@ -3,12 +3,10 @@ import { Module } from '@nestjs/common';
 
 
 // Auth policies
-import { VerifyOtpUseCase, RegisterUseCase } from './use-cases';
+import { VerifyOtpUseCase, RegisterUseCase, ForgotPasswordUseCase, ResendVerificationUseCase, ResetPasswordUseCase, ChangePasswordUseCase, InviteAdminUseCase, RevokeSessionUseCase, LoginUseCase, LogoutUseCase, RefreshTokenUseCase, ValidateTokenUseCase } from './use-cases';
 import { InfrastructureModule } from '@/infrastructure/infrastructure.module';
 import { OtpModule } from '../otp/otp.module';
 import { OtpUtil, PasswordUtils } from '@/common';
-import { LoginUseCase } from './use-cases/login.use-case';
-import { LogoutUseCase } from './use-cases/logout.use-case';
 
 
 // Import dependencies
@@ -28,7 +26,15 @@ import { LogoutUseCase } from './use-cases/logout.use-case';
     RegisterUseCase,
     VerifyOtpUseCase,
     LoginUseCase,
-    LogoutUseCase
+    LogoutUseCase,
+    ForgotPasswordUseCase,
+    ResendVerificationUseCase,
+    ResetPasswordUseCase,
+    ChangePasswordUseCase,
+    InviteAdminUseCase,
+    RevokeSessionUseCase,
+    RefreshTokenUseCase,
+    ValidateTokenUseCase
   ],
   exports: [
     // Auth policies
@@ -38,7 +44,15 @@ import { LogoutUseCase } from './use-cases/logout.use-case';
     RegisterUseCase,
     VerifyOtpUseCase,
     LoginUseCase,
-    LogoutUseCase
+    LogoutUseCase,
+    ForgotPasswordUseCase,
+    ResendVerificationUseCase,
+    ResetPasswordUseCase,
+    ChangePasswordUseCase,
+    InviteAdminUseCase,
+    RevokeSessionUseCase,
+    RefreshTokenUseCase,
+    ValidateTokenUseCase
   ],
 })
 export class AuthModule {

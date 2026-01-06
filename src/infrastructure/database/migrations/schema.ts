@@ -1,4 +1,4 @@
-import { pgTable, unique, uuid, text, boolean, integer, timestamp, varchar, serial, bigint, pgEnum } from "drizzle-orm/pg-core"
+import { pgTable, serial, text, bigint, unique, uuid, boolean, timestamp, varchar, integer, pgEnum } from "drizzle-orm/pg-core"
 import { sql } from "drizzle-orm"
 
 export const department = pgEnum("department", ['art', 'science', 'commercial'])
@@ -8,6 +8,13 @@ export const provider = pgEnum("provider", ['email', 'google', 'apple'])
 export const roles = pgEnum("roles", ['user', 'student', 'admin'])
 export const status = pgEnum("status", ['active', 'inactive', 'suspended', 'pending_verification', 'invited', 'password_set', 'deleted'])
 
+
+export const drizzle_migrations = pgTable("drizzle_migrations", {
+	id: serial().primaryKey().notNull(),
+	hash: text().notNull(),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	created_at: bigint({ mode: "number" }),
+});
 
 export const users = pgTable("users", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
@@ -20,7 +27,7 @@ export const users = pgTable("users", {
 	password_hash: text(),
 	is_email_verified: boolean().default(false).notNull(),
 	status: status().default('pending_verification').notNull(),
-	year_of_exams: integer(),
+	year_of_exams: text(),
 	department: text().notNull(),
 	provider: provider().default('email').notNull(),
 	provider_id: text(),
@@ -48,11 +55,4 @@ export const otp_codes = pgTable("otp_codes", {
 	verified_at: timestamp({ withTimezone: true, mode: 'string' }),
 	created_at: timestamp({ withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updated_at: timestamp({ withTimezone: true, mode: 'string' }).defaultNow().notNull(),
-});
-
-export const drizzle_migrations = pgTable("drizzle_migrations", {
-	id: serial().primaryKey().notNull(),
-	hash: text().notNull(),
-	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
-	created_at: bigint({ mode: "number" }),
 });

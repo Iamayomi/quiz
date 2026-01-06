@@ -84,6 +84,7 @@ export class RegisterUseCase {
       passwordHash,
       verificationReference,
       verificationOtp,
+      payload,
     };
   }
 }

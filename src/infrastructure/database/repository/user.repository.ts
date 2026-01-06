@@ -4,7 +4,7 @@ import { eq, and, ilike, or } from 'drizzle-orm';
 import { BaseRepository } from '../base';
 import { usersTable } from '../schema';
 import { User } from '../types';
-import { AuthProvider, PROFILE_IMGS_COLLECTIONS_LIST, PROFILE_IMGS_NAME_LIST, UserStatus } from '@/common';
+import { AuthProvider, PROFILE_IMGS_COLLECTIONS_LIST, PROFILE_IMGS_NAME_LIST, Role, UserRole, UserStatus } from '@/common';
 
 @Injectable()
 export class UserRepository extends BaseRepository<typeof usersTable, User> {
@@ -62,6 +62,7 @@ export class UserRepository extends BaseRepository<typeof usersTable, User> {
     department?: string;
     provider?: AuthProvider;
     providerId?: string;
+    isEmailVerified?: boolean;
   }): Promise<User> {
     const [user] = await this.db
       .insert(usersTable)
@@ -113,6 +114,15 @@ export class UserRepository extends BaseRepository<typeof usersTable, User> {
       .update(usersTable)
       .set({
         status: UserStatus.PASSWORD_SET,
+      })
+      .where(eq(usersTable.id, id))
+  }
+
+  async updatePassword(id: string, password: string): Promise<void> {
+    await this.db
+      .update(usersTable)
+      .set({
+        passwordHash: password,
       })
       .where(eq(usersTable.id, id))
   }
