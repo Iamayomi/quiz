@@ -1,16 +1,29 @@
-import { Module } from '@nestjs/common';
+import { Module } from "@nestjs/common";
 // Auth use cases
 
-
 // Auth policies
-import { VerifyOtpUseCase, RegisterUseCase, ForgotPasswordUseCase, ResendVerificationUseCase, ResetPasswordUseCase, ChangePasswordUseCase, InviteAdminUseCase, RevokeSessionUseCase, LoginUseCase, LogoutUseCase, RefreshTokenUseCase, ValidateTokenUseCase } from './use-cases';
-import { InfrastructureModule } from '@/infrastructure/infrastructure.module';
-import { OtpModule } from '../otp/otp.module';
-import { OtpUtil, PasswordUtils } from '@/common';
-
+import {
+  VerifyOtpUseCase,
+  RegisterUseCase,
+  ForgotPasswordUseCase,
+  ResendVerificationUseCase,
+  ResetPasswordUseCase,
+  ChangePasswordUseCase,
+  InviteAdminUseCase,
+  RevokeSessionUseCase,
+  LoginUseCase,
+  LogoutUseCase,
+  RefreshTokenUseCase,
+  ValidateTokenUseCase,
+  GoogleSigninUseCase,
+  FirebaseAdminUseCase,
+  AppleSigninUseCase,
+} from "./use-cases";
+import { InfrastructureModule } from "@/infrastructure/infrastructure.module";
+import { OtpModule } from "../otp/otp.module";
+import { OtpUtil, PasswordUtils } from "@/common";
 
 // Import dependencies
-
 
 @Module({
   imports: [InfrastructureModule, OtpModule],
@@ -34,7 +47,10 @@ import { OtpUtil, PasswordUtils } from '@/common';
     InviteAdminUseCase,
     RevokeSessionUseCase,
     RefreshTokenUseCase,
-    ValidateTokenUseCase
+    ValidateTokenUseCase,
+    GoogleSigninUseCase,
+    AppleSigninUseCase,
+    FirebaseAdminUseCase,
   ],
   exports: [
     // Auth policies
@@ -52,9 +68,10 @@ import { OtpUtil, PasswordUtils } from '@/common';
     InviteAdminUseCase,
     RevokeSessionUseCase,
     RefreshTokenUseCase,
-    ValidateTokenUseCase
+    ValidateTokenUseCase,
+    GoogleSigninUseCase,
+    AppleSigninUseCase,
+    FirebaseAdminUseCase,
   ],
 })
-export class AuthModule {
-
-}
+export class AuthModule { }

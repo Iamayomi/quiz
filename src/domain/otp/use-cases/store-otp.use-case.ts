@@ -1,8 +1,8 @@
-import { Injectable } from '@nestjs/common';
-import { StructuredLogger } from '../../../common/logging/structured-logger';
-import { OtpType } from '../../../common/enums/otp.enum';
-import { StoreOtpRequest } from '../interfaces/otp.interface';
-import { OtpRepository } from '../../../infrastructure/database/repository/otp.repository';
+import { Injectable } from "@nestjs/common";
+import { StructuredLogger } from "../../../common/logging/structured-logger";
+import { StoreOtpRequest } from "../interfaces/otp.interface";
+import { OtpRepository } from "@/infrastructure";
+import { OtpType } from "@/common";
 
 @Injectable()
 export class StoreOtpUseCase {
@@ -11,7 +11,7 @@ export class StoreOtpUseCase {
   private static readonly DEFAULT_EXPIRY_MINUTES = 10;
   private static readonly DEFAULT_MAX_ATTEMPTS = 3;
 
-  constructor(private readonly otpRepository: OtpRepository) {}
+  constructor(private readonly otpRepository: OtpRepository) { }
 
   async execute(request: StoreOtpRequest): Promise<void> {
     const {
@@ -46,7 +46,7 @@ export class StoreOtpUseCase {
       });
 
       // 3. Log details
-      this.logger.info('OTP stored successfully', {
+      this.logger.info("OTP stored successfully", {
         id: saved.id,
         reference,
         userId,
@@ -55,7 +55,7 @@ export class StoreOtpUseCase {
         expiresAt: expiresAt.toISOString(),
       });
     } catch (err) {
-      this.logger.debug('Failed to store OTP', {
+      this.logger.debug("Failed to store OTP", {
         reference,
         userId,
         error: err instanceof Error ? err.message : String(err),

@@ -15,7 +15,7 @@ export class SwaggerBootstrap implements ISwaggerBootstrap {
 
   constructor(
     private readonly configService: ConfigService<EnvironmentConfig>
-  ) {}
+  ) { }
 
   /**
    * Setup Swagger documentation
@@ -29,9 +29,10 @@ export class SwaggerBootstrap implements ISwaggerBootstrap {
     try {
       const config = this.getSwaggerConfig();
       const document = SwaggerModule.createDocument(app, config);
+      this.addGlobalErrorResponses(document);
 
       const swaggerConfig = this.configService.get("swagger")!;
-      const _appConfig = this.configService.get("app")!;
+      // const appConfig = this.configService.get("app")!;
 
       SwaggerModule.setup(swaggerConfig.path, app, document, {
         swaggerOptions: {
@@ -75,18 +76,29 @@ ${swaggerConfig.description}
 
 ## API Response Format
 
-All endpoints follow a consistent response structure with a \`base\` object containing metadata.
+All endpoints follow a consistent response structure. Success responses include \`statusCode\`, \`message\`, \`data\`, \`timestamp\`, and \`path\`.
 
 ### Success Response
 Each endpoint documents its specific success response. The response structure is shown in the endpoint's "Responses" section.
 
 ### Error Responses
 
-All endpoints may return the following error responses. Error schemas are defined once and apply to all endpoints:
+All endpoints may return the following error responses. Error schemas are defined once and apply to all endpoints.
+The error response format is:
+\`\`\`json
+{
+  "statusCode": 403,
+  "timestamp": "2026-02-09T15:16:33.740Z",
+  "path": "/api/v1/example",
+  "message": "Forbidden",
+  "code": "PERMISSION_DENIED",
+  "requestId": "req-1739559393740-3c2k1bq7u"
+}
+\`\`\`
 
 #### 400 Bad Request
 Returned when the request contains invalid data or fails validation.
-- **Code**: \`INVALID_ARGUMENT\`
+- **Code**: \`BAD_REQUEST\` or \`INVALID_ARGUMENT\`
 - **Example**: Missing required fields, invalid data types, or malformed request body
 - **Schema**: See \`ErrorBadRequest\` in Components/Schemas
 
@@ -110,7 +122,7 @@ Returned when the requested resource does not exist.
 
 #### 409 Conflict
 Returned when the request conflicts with existing data.
-- **Code**: \`ALREADY_EXISTS\`
+- **Code**: \`ALREADY_EXISTS\` or \`CONFLICT\`
 - **Example**: Email already registered, duplicate resource creation
 - **Schema**: See \`ErrorConflict\` in Components/Schemas
 
@@ -147,7 +159,11 @@ Returned when the service is temporarily unavailable.
       .setTitle(swaggerConfig.title)
       .setDescription(description)
       .setVersion(swaggerConfig.version)
-      .setContact("ELEVOT Development Team", "https://elevot.com", "dev@elevot.com")
+      .setContact(
+        "ELEVOT Development Team",
+        "https://elevot.com",
+        "dev@elevot.com"
+      )
       .setLicense("UNLICENSED", "https://opensource.org/licenses/UNLICENSED")
       // Use relative server so Swagger "Try it out" uses current origin in any environment
       .addServer("/", "Current Origin")
@@ -168,8 +184,7 @@ Returned when the service is temporarily unavailable.
           type: "apiKey",
           name: "X-API-Key",
           in: "header",
-          description:
-            "API Key for service-to-service communication and admin operations",
+          description: "API Key for authentication and admin operations",
         },
         "API-Key"
       )
@@ -177,286 +192,104 @@ Returned when the service is temporarily unavailable.
 
     // Add global error response schemas
     config.components = config.components || {};
-  //   config.components.schemas = {
-  //     ...config.components.schemas,
-  //     ErrorBadRequest: {
-  //       type: "object",
-  //       properties: {
-  //         base: {
-  //           type: "object",
-  //           properties: {
-  //             success: { type: "boolean", example: false },
-  //             message: { type: "string", example: "Validation failed" },
-  //             code: { type: "string", example: "INVALID_ARGUMENT" },
-  //             timestamp: {
-  //               type: "string",
-  //               format: "date-time",
-  //               example: "2025-09-08T11:30:00.789Z",
-  //             },
-  //             correlation_id: {
-  //               type: "string",
-  //               example: "95849c9d-aa06-47c4-90e9-cf5f38b86330",
-  //             },
-  //             validation_errors: {
-  //               type: "array",
-  //               items: {
-  //                 type: "object",
-  //                 properties: {
-  //                   field: { type: "string", example: "full_name" },
-  //                   message: {
-  //                     type: "string",
-  //                     example: "Full name is required",
-  //                   },
-  //                 },
-  //               },
-  //             },
-  //             meta: {
-  //               type: "object",
-  //               properties: {
-  //                 service_name: { type: "string", example: "elevot" },
-  //                 service_version: { type: "string", example: "1.0.0" },
-  //                 request_id: { type: "string", example: "req-12346" },
-  //                 processing_time_ms: { type: "string", example: "89" },
-  //               },
-  //             },
-  //           },
-  //         },
-  //       },
-  //     },
-  //     ErrorUnauthorized: {
-  //       type: "object",
-  //       properties: {
-  //         base: {
-  //           type: "object",
-  //           properties: {
-  //             success: { type: "boolean", example: false },
-  //             message: { type: "string", example: "Authentication required" },
-  //             code: { type: "string", example: "UNAUTHENTICATED" },
-  //             timestamp: {
-  //               type: "string",
-  //               format: "date-time",
-  //               example: "2025-09-08T11:30:00.789Z",
-  //             },
-  //             correlation_id: {
-  //               type: "string",
-  //               example: "95849c9d-aa06-47c4-90e9-cf5f38b86330",
-  //             },
-  //             meta: {
-  //               type: "object",
-  //               properties: {
-  //                 service_name: { type: "string", example: "elevot" },
-  //                 service_version: { type: "string", example: "1.0.0" },
-  //                 request_id: { type: "string", example: "req-12348" },
-  //                 processing_time_ms: { type: "string", example: "12" },
-  //               },
-  //             },
-  //           },
-  //         },
-  //       },
-  //     },
-  //     ErrorForbidden: {
-  //       type: "object",
-  //       properties: {
-  //         success: { type: "boolean", example: false },
-  //         message: { type: "string", example: "Request failed" },
-  //         error: {
-  //           type: "object",
-  //           properties: {
-  //             code: { type: "string", example: "FORBIDDEN" },
-  //             message: { type: "string", example: "Insufficient permissions" },
-  //             timestamp: {
-  //               type: "string",
-  //               format: "date-time",
-  //               example: "2024-01-15T10:30:00Z",
-  //             },
-  //             correlation_id: {
-  //               type: "string",
-  //               example: "req-123e4567-e89b-12d3-a456-426614174000",
-  //             },
-  //             service: { type: "string", example: "elevot" },
-  //           },
-  //         },
-  //       },
-  //     },
-  //     ErrorNotFound: {
-  //       type: "object",
-  //       properties: {
-  //         success: { type: "boolean", example: false },
-  //         message: { type: "string", example: "Request failed" },
-  //         error: {
-  //           type: "object",
-  //           properties: {
-  //             code: { type: "string", example: "NOT_FOUND" },
-  //             message: { type: "string", example: "Resource not found" },
-  //             timestamp: {
-  //               type: "string",
-  //               format: "date-time",
-  //               example: "2024-01-15T10:30:00Z",
-  //             },
-  //             correlation_id: {
-  //               type: "string",
-  //               example: "req-123e4567-e89b-12d3-a456-426614174000",
-  //             },
-  //             service: { type: "string", example: "elevot" },
-  //           },
-  //         },
-  //       },
-  //     },
-  //     ErrorConflict: {
-  //       type: "object",
-  //       properties: {
-  //         base: {
-  //           type: "object",
-  //           properties: {
-  //             success: { type: "boolean", example: false },
-  //             message: {
-  //               type: "string",
-  //               example: "Email address already registered",
-  //             },
-  //             code: { type: "string", example: "ALREADY_EXISTS" },
-  //             timestamp: {
-  //               type: "string",
-  //               format: "date-time",
-  //               example: "2025-09-08T11:30:00.789Z",
-  //             },
-  //             correlation_id: {
-  //               type: "string",
-  //               example: "95849c9d-aa06-47c4-90e9-cf5f38b86330",
-  //             },
-  //             meta: {
-  //               type: "object",
-  //               properties: {
-  //                 service_name: { type: "string", example: "elevot" },
-  //                 service_version: { type: "string", example: "1.0.0" },
-  //                 request_id: { type: "string", example: "req-12347" },
-  //                 processing_time_ms: { type: "string", example: "156" },
-  //               },
-  //             },
-  //           },
-  //         },
-  //       },
-  //     },
-  //     ErrorUnprocessableEntity: {
-  //       type: "object",
-  //       properties: {
-  //         success: { type: "boolean", example: false },
-  //         message: { type: "string", example: "Request failed" },
-  //         error: {
-  //           type: "object",
-  //           properties: {
-  //             code: { type: "string", example: "UNPROCESSABLE_ENTITY" },
-  //             message: { type: "string", example: "Invalid status transition" },
-  //             timestamp: {
-  //               type: "string",
-  //               format: "date-time",
-  //               example: "2024-01-15T10:30:00Z",
-  //             },
-  //             correlation_id: {
-  //               type: "string",
-  //               example: "req-123e4567-e89b-12d3-a456-426614174000",
-  //             },
-  //             service: { type: "string", example: "elevot" },
-  //           },
-  //         },
-  //       },
-  //     },
-  //     ErrorTooManyRequests: {
-  //       type: "object",
-  //       properties: {
-  //         base: {
-  //           type: "object",
-  //           properties: {
-  //             success: { type: "boolean", example: false },
-  //             message: {
-  //               type: "string",
-  //               example: "Too many requests. Please try again later.",
-  //             },
-  //             code: { type: "string", example: "TOO_MANY_REQUESTS" },
-  //             timestamp: {
-  //               type: "string",
-  //               format: "date-time",
-  //               example: "2025-09-08T11:30:00.789Z",
-  //             },
-  //             correlation_id: {
-  //               type: "string",
-  //               example: "95849c9d-aa06-47c4-90e9-cf5f38b86330",
-  //             },
-  //             meta: {
-  //               type: "object",
-  //               properties: {
-  //                 service_name: { type: "string", example: "elevot" },
-  //                 service_version: { type: "string", example: "1.0.0" },
-  //                 request_id: { type: "string", example: "req-12350" },
-  //                 processing_time_ms: { type: "string", example: "5" },
-  //               },
-  //             },
-  //           },
-  //         },
-  //       },
-  //     },
-  //     ErrorInternalServerError: {
-  //       type: "object",
-  //       properties: {
-  //         base: {
-  //           type: "object",
-  //           properties: {
-  //             success: { type: "boolean", example: false },
-  //             message: {
-  //               type: "string",
-  //               example: "An internal server error occurred",
-  //             },
-  //             code: { type: "string", example: "INTERNAL" },
-  //             timestamp: {
-  //               type: "string",
-  //               format: "date-time",
-  //               example: "2025-09-08T11:30:00.789Z",
-  //             },
-  //             correlation_id: {
-  //               type: "string",
-  //               example: "95849c9d-aa06-47c4-90e9-cf5f38b86330",
-  //             },
-  //             meta: {
-  //               type: "object",
-  //               properties: {
-  //                 service_name: { type: "string", example: "elevot" },
-  //                 service_version: { type: "string", example: "1.0.0" },
-  //                 request_id: { type: "string", example: "req-12349" },
-  //                 processing_time_ms: { type: "string", example: "234" },
-  //               },
-  //             },
-  //           },
-  //         },
-  //       },
-  //     },
-  //     ErrorServiceUnavailable: {
-  //       type: "object",
-  //       properties: {
-  //         success: { type: "boolean", example: false },
-  //         message: { type: "string", example: "Request failed" },
-  //         error: {
-  //           type: "object",
-  //           properties: {
-  //             code: { type: "string", example: "SERVICE_UNAVAILABLE" },
-  //             message: {
-  //               type: "string",
-  //               example: "Service is temporarily unavailable",
-  //             },
-  //             timestamp: {
-  //               type: "string",
-  //               format: "date-time",
-  //               example: "2024-01-15T10:30:00Z",
-  //             },
-  //             correlation_id: {
-  //               type: "string",
-  //               example: "req-123e4567-e89b-12d3-a456-426614174000",
-  //             },
-  //             service: { type: "string", example: "elevot" },
-  //           },
-  //         },
-  //       },
-  //     },
-  //   };
+    const errorSchema = (
+      statusCode: number,
+      message: string,
+      code: string
+    ) => ({
+      allOf: [
+        {
+          type: "object",
+          properties: {
+            statusCode: { type: "number", example: statusCode },
+            timestamp: {
+              type: "string",
+              format: "date-time",
+              example: "2026-02-09T15:16:33.740Z",
+            },
+            path: { type: "string", example: "/api/v1/example" },
+            message: {
+              oneOf: [
+                { type: "string" },
+                { type: "array", items: { type: "string" } },
+              ],
+              example: message,
+            },
+            code: { type: "string", example: code },
+            requestId: {
+              type: "string",
+              example: "req-1739559393740-3c2k1bq7u",
+            },
+          },
+          required: ["statusCode", "timestamp", "path", "message", "code"],
+        },
+        {
+          oneOf: [
+            {
+              type: "object",
+              properties: {
+                validationErrors: {
+                  type: "array",
+                  items: {
+                    type: "object",
+                    properties: {
+                      field: { type: "string", example: "field_name" },
+                      description: {
+                        type: "string",
+                        example: "field_name must be provided",
+                      },
+                    },
+                    required: ["field", "description"],
+                  },
+                },
+              },
+            },
+            {
+              type: "object",
+              properties: {
+                data: {
+                  type: "object",
+                  additionalProperties: true,
+                  example: { validation_errors: [] },
+                },
+              },
+            },
+            {
+              type: "object",
+            },
+          ],
+        },
+      ],
+    });
 
+    config.components.schemas = {
+      ...config.components.schemas,
+      ErrorBadRequest: errorSchema(400, "Validation failed", "BAD_REQUEST"),
+      ErrorUnauthorized: errorSchema(401, "Unauthorized", "UNAUTHENTICATED"),
+      ErrorForbidden: errorSchema(403, "Forbidden", "PERMISSION_DENIED"),
+      ErrorNotFound: errorSchema(404, "Resource not found", "NOT_FOUND"),
+      ErrorConflict: errorSchema(409, "Conflict", "ALREADY_EXISTS"),
+      ErrorUnprocessableEntity: errorSchema(
+        422,
+        "Unprocessable Entity",
+        "UNPROCESSABLE_ENTITY"
+      ),
+      ErrorTooManyRequests: errorSchema(
+        429,
+        "Too Many Requests",
+        "TOO_MANY_REQUESTS"
+      ),
+      ErrorInternalServerError: errorSchema(
+        500,
+        "Internal server error",
+        "INTERNAL"
+      ),
+      ErrorServiceUnavailable: errorSchema(
+        503,
+        "Service unavailable",
+        "SERVICE_UNAVAILABLE"
+      ),
+    };
     return config;
   }
 
@@ -489,7 +322,43 @@ Returned when the service is temporarily unavailable.
    */
   generateOpenApiJson(app: INestApplication): OpenAPIObject {
     const config = this.getSwaggerConfig();
-    return SwaggerModule.createDocument(app, config);
+    const document = SwaggerModule.createDocument(app, config);
+    this.addGlobalErrorResponses(document);
+    return document;
+  }
+
+  private addGlobalErrorResponses(document: OpenAPIObject): void {
+    const errorResponses: Record<string, string> = {
+      "400": "#/components/schemas/ErrorBadRequest",
+      "401": "#/components/schemas/ErrorUnauthorized",
+      "403": "#/components/schemas/ErrorForbidden",
+      "404": "#/components/schemas/ErrorNotFound",
+      "409": "#/components/schemas/ErrorConflict",
+      "422": "#/components/schemas/ErrorUnprocessableEntity",
+      "429": "#/components/schemas/ErrorTooManyRequests",
+      "500": "#/components/schemas/ErrorInternalServerError",
+      "503": "#/components/schemas/ErrorServiceUnavailable",
+    };
+
+    Object.values(document.paths || {}).forEach(pathItem => {
+      Object.values(pathItem || {}).forEach(operation => {
+        if (!operation || typeof operation !== "object") return;
+        const responses = (operation as any).responses || {};
+        (operation as any).responses = responses;
+
+        Object.entries(errorResponses).forEach(([status, ref]) => {
+          if (responses[status]) return;
+          responses[status] = {
+            description: "Error response",
+            content: {
+              "application/json": {
+                schema: { $ref: ref },
+              },
+            },
+          };
+        });
+      });
+    });
   }
 
   /**

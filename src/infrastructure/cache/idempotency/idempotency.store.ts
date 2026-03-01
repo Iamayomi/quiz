@@ -1,5 +1,5 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { RedisCacheService } from '../redis-cache.service';
+import { Injectable, Logger } from "@nestjs/common";
+import { RedisCacheService } from "../redis-cache.service";
 
 export interface IdempotencyOptions {
   ttlSeconds?: number;
@@ -15,7 +15,7 @@ export class IdempotencyStore {
   private readonly logger = new Logger(IdempotencyStore.name);
   private readonly defaultTtlSeconds = 3600; // 1 hour default
 
-  constructor(private readonly redisCache: RedisCacheService) {}
+  constructor(private readonly redisCache: RedisCacheService) { }
 
   /**
    * Get cached response for correlation ID
@@ -28,7 +28,7 @@ export class IdempotencyStore {
       const cached = await this.redisCache.get<TResponse>(key);
 
       if (cached) {
-        this.logger.debug('Idempotency cache hit', {
+        this.logger.debug("Idempotency cache hit", {
           correlation_id: correlationId,
           key,
         });
@@ -36,7 +36,7 @@ export class IdempotencyStore {
 
       return cached;
     } catch (error) {
-      this.logger.error('Failed to get from idempotency cache', {
+      this.logger.error("Failed to get from idempotency cache", {
         correlation_id: correlationId,
         error: error instanceof Error ? error.message : String(error),
       });
@@ -53,7 +53,7 @@ export class IdempotencyStore {
   async set<TResponse>(
     correlationId: string,
     response: TResponse,
-    options: IdempotencyOptions = {},
+    options: IdempotencyOptions = {}
   ): Promise<void> {
     try {
       const key = this.buildKey(correlationId);
@@ -61,13 +61,13 @@ export class IdempotencyStore {
 
       await this.redisCache.set(key, response, ttl);
 
-      this.logger.debug('Stored response in idempotency cache', {
+      this.logger.debug("Stored response in idempotency cache", {
         correlation_id: correlationId,
         key,
         ttl_seconds: ttl,
       });
     } catch (error) {
-      this.logger.error('Failed to store in idempotency cache', {
+      this.logger.error("Failed to store in idempotency cache", {
         correlation_id: correlationId,
         error: error instanceof Error ? error.message : String(error),
       });
@@ -85,7 +85,7 @@ export class IdempotencyStore {
       const key = this.buildKey(correlationId);
       return await this.redisCache.exists(key);
     } catch (error) {
-      this.logger.error('Failed to check idempotency cache existence', {
+      this.logger.error("Failed to check idempotency cache existence", {
         correlation_id: correlationId,
         error: error instanceof Error ? error.message : String(error),
       });
@@ -102,12 +102,12 @@ export class IdempotencyStore {
       const key = this.buildKey(correlationId);
       await this.redisCache.del(key);
 
-      this.logger.debug('Deleted from idempotency cache', {
+      this.logger.debug("Deleted from idempotency cache", {
         correlation_id: correlationId,
         key,
       });
     } catch (error) {
-      this.logger.error('Failed to delete from idempotency cache', {
+      this.logger.error("Failed to delete from idempotency cache", {
         correlation_id: correlationId,
         error: error instanceof Error ? error.message : String(error),
       });
@@ -127,15 +127,15 @@ export class IdempotencyStore {
       // For now, return basic stats
       return {
         total_keys: 0,
-        memory_usage: 'unknown',
+        memory_usage: "unknown",
       };
     } catch (error) {
-      this.logger.error('Failed to get idempotency cache stats', {
+      this.logger.error("Failed to get idempotency cache stats", {
         error: error instanceof Error ? error.message : String(error),
       });
       return {
         total_keys: 0,
-        memory_usage: 'error',
+        memory_usage: "error",
       };
     }
   }

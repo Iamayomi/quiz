@@ -1,11 +1,11 @@
-import { Injectable, Logger, Scope } from '@nestjs/common';
+import { Injectable, Logger, Scope } from "@nestjs/common";
 
 export enum LogLevel {
-  DEBUG = 'DEBUG',
-  INFO = 'INFO',
-  WARN = 'WARN',
-  ERROR = 'ERROR',
-  FATAL = 'FATAL',
+  DEBUG = "DEBUG",
+  INFO = "INFO",
+  WARN = "WARN",
+  ERROR = "ERROR",
+  FATAL = "FATAL",
 }
 
 interface LogEntry {
@@ -31,7 +31,7 @@ interface LogEntry {
 @Injectable({ scope: Scope.TRANSIENT })
 export class StructuredLogger {
   private readonly logger = new Logger();
-  private context: string = 'App';
+  private context: string = "App";
   private metadata: Partial<LogEntry> = {};
 
   constructor(context?: string) {
@@ -52,11 +52,11 @@ export class StructuredLogger {
   setRequest(req: any): this {
     if (!req) return this;
 
-    this.metadata.requestId = req.id || req.headers['x-request-id'];
+    this.metadata.requestId = req.id || req.headers["x-request-id"];
     this.metadata.ip = req.ip || req.connection?.remoteAddress;
     this.metadata.method = req.method;
     this.metadata.url = req.originalUrl || req.url;
-    this.metadata.userAgent = req.headers['user-agent'];
+    this.metadata.userAgent = req.headers["user-agent"];
 
     if (req.user?.id) this.metadata.userId = req.user.id;
 
@@ -69,7 +69,12 @@ export class StructuredLogger {
   }
 
   // ────── Core Logging ──────
-  private log(level: LogLevel, message: string, error?: Error, extra?: Record<string, any>) {
+  private log(
+    level: LogLevel,
+    message: string,
+    error?: Error,
+    extra?: Record<string, any>
+  ) {
     const entry: LogEntry = {
       timestamp: new Date().toISOString(),
       level,
@@ -83,7 +88,7 @@ export class StructuredLogger {
       entry.error = {
         name: error.name,
         message: error.message,
-        stack: process.env.NODE_ENV === 'development' ? error.stack : undefined,
+        stack: process.env.NODE_ENV === "development" ? error.stack : undefined,
       };
     }
 
@@ -141,7 +146,11 @@ export class StructuredLogger {
   }
 
   // ────── Performance ──────
-  performance(operation: string, durationMs: number, meta?: Record<string, any>) {
+  performance(
+    operation: string,
+    durationMs: number,
+    meta?: Record<string, any>
+  ) {
     this.info(`Perf: ${operation}`, {
       operation,
       durationMs,

@@ -1,13 +1,19 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { IsArray, IsBoolean, IsOptional, IsString, IsInt } from 'class-validator';
+import { ApiProperty } from "@nestjs/swagger";
+import {
+  IsArray,
+  IsBoolean,
+  IsOptional,
+  IsString,
+  IsInt,
+} from "class-validator";
 
 export class ValidationErrorDto {
-  @ApiProperty({ required: false, description: 'Field that failed validation' })
+  @ApiProperty({ required: false, description: "Field that failed validation" })
   @IsOptional()
   @IsString()
   field?: string;
 
-  @ApiProperty({ description: 'Validation message' })
+  @ApiProperty({ description: "Validation message" })
   @IsString()
   message: string;
 }
@@ -21,7 +27,7 @@ export class SuccessResponseDto<T = any> {
   @IsInt()
   statusCode: number;
 
-  @ApiProperty({ example: 'Operation successful' })
+  @ApiProperty({ example: "Operation successful" })
   @IsString()
   message: string;
 
@@ -29,15 +35,15 @@ export class SuccessResponseDto<T = any> {
   @IsOptional()
   data: T | null;
 
-  @ApiProperty({ example: '2025-12-10T00:00:00.000Z' })
+  @ApiProperty({ example: "2025-12-10T00:00:00.000Z" })
   @IsString()
   timestamp: string;
 
-  @ApiProperty({ example: '/v1/auth/login' })
+  @ApiProperty({ example: "/v1/auth/login" })
   @IsString()
   path: string;
 
-  @ApiProperty({ example: 'uuid' })
+  @ApiProperty({ example: "uuid" })
   @IsString()
   requestId: string;
 }
@@ -51,7 +57,7 @@ export class ErrorResponseDto {
   @IsInt()
   statusCode: number;
 
-  @ApiProperty({ example: 'Validation failed' })
+  @ApiProperty({ example: "Validation failed" })
   @IsString()
   message: string;
 
@@ -60,15 +66,15 @@ export class ErrorResponseDto {
   @IsArray()
   errors?: ValidationErrorDto[];
 
-  @ApiProperty({ example: '2025-12-10T00:00:00.000Z' })
+  @ApiProperty({ example: "2025-12-10T00:00:00.000Z" })
   @IsString()
   timestamp: string;
 
-  @ApiProperty({ example: '/v1/auth/register' })
+  @ApiProperty({ example: "/v1/auth/register" })
   @IsString()
   path: string;
 
-  @ApiProperty({ example: 'uuid' })
+  @ApiProperty({ example: "uuid" })
   @IsString()
   requestId: string;
 }

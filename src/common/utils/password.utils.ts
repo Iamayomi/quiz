@@ -1,14 +1,13 @@
-import { hash, compare, genSalt } from 'bcryptjs';
-import { Injectable } from '@nestjs/common';
-import { StructuredLogger } from '../logging/structured-logger';
-
+import { hash, compare, genSalt } from "bcryptjs";
+import { Injectable } from "@nestjs/common";
+import { StructuredLogger } from "../logging/structured-logger";
 
 /**
  * Password Security Configuration following Google standards
  */
 export interface PasswordConfig {
   saltRounds: number;
-  algorithm: 'bcrypt';
+  algorithm: "bcrypt";
   minLength: number;
   maxLength: number;
   requireUppercase: boolean;
@@ -25,7 +24,7 @@ export interface PasswordConfig {
  */
 export const DEFAULT_PASSWORD_CONFIG: PasswordConfig = {
   saltRounds: 12, // Google recommends 12+ for bcrypt
-  algorithm: 'bcrypt',
+  algorithm: "bcrypt",
   minLength: 12, // Google recommends 12+ characters
   maxLength: 128,
   requireUppercase: false, // Google prioritizes length over character types
@@ -86,7 +85,7 @@ export class PasswordUtils {
       };
 
       // Log security event (without sensitive data)
-      this.logger.info('Password hashed successfully', {
+      this.logger.info("Password hashed successfully", {
         algorithm: this.config.algorithm,
         salt_rounds: this.config.saltRounds,
         duration_ms: Date.now() - startTime,
@@ -95,13 +94,13 @@ export class PasswordUtils {
       return result;
     } catch (error) {
       this.logger.error(
-        'Password hashing failed',
+        "Password hashing failed",
         error instanceof Error ? error : new Error(String(error)),
         {
           algorithm: this.config.algorithm,
           salt_rounds: this.config.saltRounds,
           duration_ms: Date.now() - startTime,
-        },
+        }
       );
       throw error;
     }
@@ -113,7 +112,7 @@ export class PasswordUtils {
    */
   async comparePassword(
     plainPassword: string,
-    hashedPassword: string,
+    hashedPassword: string
   ): Promise<PasswordCompareResult> {
     const startTime = Date.now();
 
@@ -133,7 +132,7 @@ export class PasswordUtils {
       };
 
       // Log authentication attempt
-      this.logger.info('Password comparison performed', {
+      this.logger.info("Password comparison performed", {
         is_valid: isValid,
         timing_ms: timingMs,
         needs_rehash: needsRehash,
@@ -145,12 +144,12 @@ export class PasswordUtils {
       const timingMs = Date.now() - startTime;
 
       this.logger.error(
-        'Password comparison failed',
+        "Password comparison failed",
         error instanceof Error ? error : new Error(String(error)),
         {
           timing_ms: timingMs,
           algorithm: this.config.algorithm,
-        },
+        }
       );
 
       // Return false for security (fail closed)
@@ -167,14 +166,14 @@ export class PasswordUtils {
    * Generate a secure random password meeting Google standards
    */
   generateSecurePassword(length: number = 16): string {
-    const uppercase = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-    const lowercase = 'abcdefghijklmnopqrstuvwxyz';
-    const numbers = '0123456789';
-    const specialChars = '!@#$%^&*()_+-=[]{}|;:,.<>?';
+    const uppercase = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    const lowercase = "abcdefghijklmnopqrstuvwxyz";
+    const numbers = "0123456789";
+    const specialChars = "!@#$%^&*()_+-=[]{}|;:,.<>?";
 
     const allChars = uppercase + lowercase + numbers + specialChars;
 
-    let password = '';
+    let password = "";
 
     // Ensure at least one character from each required category
     if (this.config.requireUppercase) password += this.getRandomChar(uppercase);
@@ -198,38 +197,38 @@ export class PasswordUtils {
   private validatePasswordStrength(password: string): void {
     if (password.length < this.config.minLength) {
       throw new Error(
-        `Password must be at least ${this.config.minLength} characters long`,
+        `Password must be at least ${this.config.minLength} characters long`
       );
     }
 
     if (password.length > this.config.maxLength) {
       throw new Error(
-        `Password must not exceed ${this.config.maxLength} characters`,
+        `Password must not exceed ${this.config.maxLength} characters`
       );
     }
 
     if (this.config.requireUppercase && !/[A-Z]/.test(password)) {
-      throw new Error('Password must contain at least one uppercase letter');
+      throw new Error("Password must contain at least one uppercase letter");
     }
 
     if (this.config.requireLowercase && !/[a-z]/.test(password)) {
-      throw new Error('Password must contain at least one lowercase letter');
+      throw new Error("Password must contain at least one lowercase letter");
     }
 
     if (this.config.requireNumbers && !/\d/.test(password)) {
-      throw new Error('Password must contain at least one number');
+      throw new Error("Password must contain at least one number");
     }
 
     if (
       this.config.requireSpecialChars &&
       !/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(password)
     ) {
-      throw new Error('Password must contain at least one special character');
+      throw new Error("Password must contain at least one special character");
     }
 
     // Check for common weak patterns
     if (this.hasWeakPatterns(password)) {
-      throw new Error('Password contains common weak patterns');
+      throw new Error("Password contains common weak patterns");
     }
   }
 
@@ -252,7 +251,7 @@ export class PasswordUtils {
   private shouldRehash(hashedPassword: string): boolean {
     try {
       // Extract cost factor from bcrypt hash
-      const costFactor = parseInt(hashedPassword.split('$')[2], 10);
+      const costFactor = parseInt(hashedPassword.split("$")[2], 10);
       return costFactor < this.config.saltRounds;
     } catch {
       return false;
@@ -270,12 +269,12 @@ export class PasswordUtils {
    * Shuffle a string using Fisher-Yates algorithm
    */
   private shuffleString(str: string): string {
-    const arr = str.split('');
+    const arr = str.split("");
     for (let i = arr.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [arr[i], arr[j]] = [arr[j], arr[i]];
     }
-    return arr.join('');
+    return arr.join("");
   }
 
   /**
@@ -291,7 +290,7 @@ export class PasswordUtils {
    */
   async compare(
     plainPassword: string,
-    hashedPassword: string,
+    hashedPassword: string
   ): Promise<boolean> {
     const result = await this.comparePassword(plainPassword, hashedPassword);
     return result.isValid;

@@ -1,99 +1,135 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# Elevot API Service
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+Backend API for the Elevot platform built with NestJS, TypeScript, and PostgreSQL. It powers authentication, exams, subscriptions, payments, notifications, forum, and game features, with a modular domain-driven structure.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://coveralls.io/github/nestjs/nest?branch=master" target="_blank"><img src="https://coveralls.io/repos/github/nestjs/nest/badge.svg?branch=master#9" alt="Coverage" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+**Highlights**
+- Modular NestJS architecture with clear domain, infrastructure, and presentation layers.
+- PostgreSQL + Drizzle ORM for schema-first database management.
+- Redis + BullMQ for background jobs and notification delivery.
+- Built-in Swagger docs, seeding CLI, and structured logging.
 
-## Description
+**Tech Stack**
+- Node.js, TypeScript, NestJS
+- PostgreSQL, Drizzle ORM, pg
+- Redis, BullMQ
+- JWT auth, bcrypt
+- Firebase Admin, Cloudinary, Mailtrap
+- Jest for tests
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
-
-## Project setup
-
-```bash
-$ pnpm install
+**Project Structure**
+```
+src/
+  bootstrap/            Application bootstrapping
+  common/               Shared constants, enums, utils, responses
+  config/               Config factory, types, validation
+  domain/               Business use-cases and entities
+  infrastructure/       Database, providers, cache, workers
+  presentation/         Controllers and DTOs
+  cli/                  CLI commands (seeding)
 ```
 
-## Compile and run the project
+**Core Domains**
+- Auth & user management
+- Exams, questions, and sessions
+- Subscriptions & payments (Payaza)
+- Notifications (templates, preferences, queue)
+- Forum (threads, posts, comments)
+- Game mechanics (XP, badges, challenges)
+- AI assistant (sessions, messages, KB)
 
+**Setup**
+1. Install dependencies
+   ```bash
+   pnpm install
+   ```
+2. Configure environment variables
+   See `.env.example` and `src/config/configuration.factory.ts` for the full list of supported variables.
+3. Run database migrations
+   ```bash
+   pnpm run db:migrate
+   ```
+4. (Optional) Seed the database
+   ```bash
+   pnpm run seed
+   pnpm run seed:super-admin
+   ```
+
+**Running Locally**
 ```bash
 # development
-$ pnpm run start
+pnpm run start:dev
 
-# watch mode
-$ pnpm run start:dev
-
-# production mode
-$ pnpm run start:prod
+# production build
+pnpm run build
+pnpm run start:prod
 ```
 
-## Run tests
-
+**Testing**
 ```bash
-# unit tests
-$ pnpm run test
-
-# e2e tests
-$ pnpm run test:e2e
-
-# test coverage
-$ pnpm run test:cov
+pnpm run test
+pnpm run test:watch
+pnpm run test:cov
+pnpm run test:e2e
 ```
 
-## Deployment
+**API Docs**
+- Swagger UI is enabled by default in non-production environments.
+- Default path is `api-docs` (for example: `http://localhost:3000/api-docs`).
+- You can serve a static OpenAPI file with:
+  ```bash
+  pnpm run docs:serve
+  ```
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
-
+**Database and Drizzle**
 ```bash
-$ pnpm install -g mau
-$ mau deploy
+pnpm run db:generate
+pnpm run db:migrate
+pnpm run db:push
+pnpm run db:studio
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+**Migrations and Schema**
+- Drizzle schema lives under `src/infrastructure/database/schema`.
+- Generate and apply migrations as part of CI/CD or deployment using:
+  ```bash
+  pnpm run db:generate
+  pnpm run db:migrate
+  ```
 
-## Resources
+**Notification Pipeline**
+1. Events are defined in `NOTIFICATION_EVENT_MAP`.
+2. Templates are seeded per event/channel and can be managed by admins.
+3. A notification record is created and queued via BullMQ.
+4. The worker delivers via Mailtrap (email) or Firebase (push/in-app).
+5. Status and errors are persisted for analytics and retry.
 
-Check out a few resources that may come in handy when working with NestJS:
+**Deployment**
+1. Build the app:
+   ```bash
+   pnpm run build
+   ```
+2. Run the compiled server:
+   ```bash
+   pnpm run start:prod
+   ```
+3. Ensure required environment variables are set (see below).
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+**Key Environment Variables**
+| Area | Variables | Notes |
+| --- | --- | --- |
+| App | `NODE_ENV`, `PORT`, `APP_NAME`, `APP_VERSION` | App runtime settings |
+| Database | `DATABASE_URI` | PostgreSQL connection string |
+| Redis | `REDIS_URI`, `REDIS_PASSWORD`, `REDIS_DB` | Cache and BullMQ |
+| JWT | `JWT_SECRET`, `JWT_EXPIRES_IN`, `JWT_REFRESH_EXPIRES_IN` | Auth tokens |
+| Mailtrap | `MAILTRAP_API_TOKEN`, `MAILTRAP_HOST`, `MAILTRAP_PORT`, `MAILTRAP_USER`, `MAILTRAP_PASS`, `MAILTRAP_FROM_EMAIL`, `MAILTRAP_FROM_NAME` | Email delivery |
+| Firebase | `FIREBASE_PROJECT_ID`, `FIREBASE_PRIVATE_KEY`, `FIREBASE_CLIENT_EMAIL` | Push notifications |
+| Cloudinary | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Media uploads |
+| Payaza | `PAYAZA_BASE_URL`, `PAYAZA_AUTHORIZATION`, `PAYAZA_SECRET_KEY`, `PAYAZA_SIGNATURE_HEADER` | Payments |
+| Gemini | `GEMINI_API_KEY`, `GEMINI_BASE_URL`, `GEMINI_MODEL` | AI assistant |
 
-## Support
+**Seeding Notes**
+- Seeding is controlled by `AUTO_SEED` and `FORCE_RESEED`.
+- Templates, users, and baseline data live under `src/infrastructure/database/seeding/`.
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+**License**
+UNLICENSED

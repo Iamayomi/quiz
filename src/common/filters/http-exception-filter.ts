@@ -5,8 +5,8 @@ import {
   HttpException,
   HttpStatus,
   Logger,
-} from '@nestjs/common';
-import { Request, Response } from 'express';
+} from "@nestjs/common";
+import { Request, Response } from "express";
 
 @Catch(HttpException)
 export class HttpExceptionFilter implements ExceptionFilter {
@@ -24,17 +24,14 @@ export class HttpExceptionFilter implements ExceptionFilter {
       // Handle known HTTP exceptions
       status = exception.getStatus();
       const res = exception.getResponse();
-      message =
-        typeof res === 'string'
-          ? { message: res }
-          : (res as object);
+      message = typeof res === "string" ? { message: res } : (res as object);
     } else {
       // Handle unexpected errors
       status = HttpStatus.INTERNAL_SERVER_ERROR;
-      message = { message: 'Internal server error' };
+      message = { message: "Internal server error" };
       this.logger.error(
         `Unexpected error: ${exception}`,
-        (exception as any)?.stack,
+        (exception as any)?.stack
       );
     }
 

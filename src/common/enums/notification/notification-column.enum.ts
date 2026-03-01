@@ -1,0 +1,15 @@
+export enum NotificationColumn {
+  ID = "id",
+  USER_ID = "user_id",
+  EVENT_KEY = "event_key",
+  TEMPLATE_ID = "template_id",
+  TITLE = "title",
+  BODY = "body",
+  SENT_VIA = "sent_via",
+  STATUS = "status",
+  METADATA = "metadata",
+  SCHEDULED_AT = "scheduled_at",
+  SENT_AT = "sent_at",
+  ERROR = "error",
+  CREATED_AT = "created_at",
+}

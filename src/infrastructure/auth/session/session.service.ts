@@ -1,7 +1,7 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import { EnvironmentConfig } from '@/config';
-import { RedisCacheService } from '../../cache/redis-cache.service';
+import { Injectable, Logger } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
+import { EnvironmentConfig } from "@/config";
+import { RedisCacheService } from "../../cache/redis-cache.service";
 
 export interface SessionData {
   session_id: string;
@@ -9,7 +9,7 @@ export interface SessionData {
   device_info: string;
   ip_address: string;
   created_at: string;
-  last_accessed_at: string;
+  last_accessed_at?: string;
   expires_at: string;
   is_active: boolean;
   refresh_token_hash?: string; // For security - store hash, not actual token
@@ -33,10 +33,10 @@ export class SessionService {
 
   constructor(
     private readonly configService: ConfigService<EnvironmentConfig>,
-    private readonly redis: RedisCacheService,
+    private readonly redis: RedisCacheService
   ) {
     // Default 7 days session TTL (seconds) from typed cache ttl
-    const ttl = this.configService.get('cache.ttl', { infer: true });
+    const ttl = this.configService.get("cache.ttl", { infer: true });
     this.sessionTtlSeconds = ttl?.session || 7 * 24 * 60 * 60;
   }
 
@@ -76,16 +76,16 @@ export class SessionService {
           expires_at: new Date(session.expires_at),
           is_active: session.is_active,
         },
-        this.sessionTtlSeconds,
+        this.sessionTtlSeconds
       );
     } catch (e) {
-      this.logger.warn('Failed to persist session in Redis', {
+      this.logger.warn("Failed to persist session in Redis", {
         error: e instanceof Error ? e.message : String(e),
         session_id: sessionId,
       });
     }
 
-    this.logger.debug('Session created successfully', {
+    this.logger.debug("Session created successfully", {
       session_id: sessionId,
       user_id: request.user_id,
       device_info: request.device_info,
@@ -101,7 +101,7 @@ export class SessionService {
   async mapTokenToSession(
     sessionId: string,
     jti: string,
-    accessTtlSeconds: number,
+    accessTtlSeconds: number
   ): Promise<void> {
     await this.redis.mapJtiToSession(jti, sessionId, accessTtlSeconds);
   }
@@ -129,7 +129,7 @@ export class SessionService {
     const now = new Date();
     // Currently we don’t store last_accessed in Redis session value; could emit an event if needed
 
-    this.logger.debug('Session access updated', {
+    this.logger.debug("Session access updated", {
       session_id: sessionId,
       last_accessed_at: now.toISOString(),
     });
@@ -141,7 +141,7 @@ export class SessionService {
   async invalidateSession(sessionId: string): Promise<void> {
     await this.redis.deleteSession(sessionId);
 
-    this.logger.debug('Session invalidated', {
+    this.logger.debug("Session invalidated", {
       session_id: sessionId,
     });
   }
@@ -151,7 +151,7 @@ export class SessionService {
    */
   async invalidateAllUserSessions(userId: string): Promise<void> {
     const count = await this.redis.deleteUserSessions(userId);
-    this.logger.log('All user sessions invalidated', {
+    this.logger.log("All user sessions invalidated", {
       user_id: userId,
       count,
     });
@@ -170,8 +170,8 @@ export class SessionService {
         .map(s => ({
           session_id: s.session_id,
           user_id: s.user_id,
-          device_info: s.device_info || '',
-          ip_address: s.ip_address || '',
+          device_info: s.device_info || "",
+          ip_address: s.ip_address || "",
           created_at: new Date(s.created_at).toISOString(),
           last_accessed_at: new Date(s.created_at).toISOString(),
           expires_at: new Date(s.expires_at).toISOString(),
@@ -181,7 +181,7 @@ export class SessionService {
 
       return sessions;
     } catch (e) {
-      this.logger.error('Failed to get user sessions', {
+      this.logger.error("Failed to get user sessions", {
         user_id: userId,
         error: e instanceof Error ? e.message : String(e),
       });
@@ -206,8 +206,8 @@ export class SessionService {
     const session: SessionData = {
       session_id: cached.session_id,
       user_id: cached.user_id,
-      device_info: cached.device_info || '',
-      ip_address: cached.ip_address || '',
+      device_info: cached.device_info || "",
+      ip_address: cached.ip_address || "",
       created_at: new Date(cached.created_at).toISOString(),
       last_accessed_at: now.toISOString(),
       expires_at: new Date(cached.expires_at).toISOString(),
@@ -235,7 +235,7 @@ export class SessionService {
   private async hashToken(token: string): Promise<string> {
     // TODO: Use bcrypt or similar for proper hashing
     // For now, simple hash (replace with proper crypto)
-    return Buffer.from(token).toString('base64');
+    return Buffer.from(token).toString("base64");
   }
 
   /**
@@ -259,6 +259,6 @@ export class SessionService {
     // const now = new Date();
     // await this.sessionRepository.deleteExpiredSessions(now.toISOString());
 
-    this.logger.debug('Expired sessions cleanup completed');
+    this.logger.debug("Expired sessions cleanup completed");
   }
 }

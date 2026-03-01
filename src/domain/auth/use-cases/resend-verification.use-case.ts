@@ -1,12 +1,16 @@
-import { Inject, Injectable } from '@nestjs/common';
-import { OtpType } from '../../../common/enums/otp.enum';
-import { UserStatus } from '../../../common/enums/user-status.enum';
-import { StructuredLogger } from '../../../common/logging/structured-logger';
-import { OtpUtil } from '../../../common/utils/otp.util';
-import { StoreOtpUseCase } from '../../otp/use-cases/store-otp.use-case';
-import { UserRepository } from '@/infrastructure';
-import { ResendVerificationDto } from '@/presentation/auth/dto';
-
+import { Injectable } from "@nestjs/common";
+import { OtpType, UserStatus } from "@/common";
+import { StructuredLogger } from "../../../common/logging/structured-logger";
+import { OtpUtil } from "../../../common/utils/otp.util";
+import { StoreOtpUseCase } from "../../otp/use-cases/store-otp.use-case";
+import { NotificationService, UserRepository } from "@/infrastructure";
+import { ResendVerificationDto } from "@/presentation/auth/dto";
+import { ResendVerificationResponse } from "../interfaces";
+import {
+  createInternalError,
+  createRequiredError,
+  ResponseBuilder,
+} from "@/common/responses";
 
 /**
  * Resend Verification Use Case
@@ -15,111 +19,157 @@ import { ResendVerificationDto } from '@/presentation/auth/dto';
 @Injectable()
 export class ResendVerificationUseCase {
   private readonly logger = new StructuredLogger(
-    ResendVerificationUseCase.name,
+    ResendVerificationUseCase.name
   );
 
   constructor(
     private readonly userRepository: UserRepository,
     private readonly storeOtpUseCase: StoreOtpUseCase,
     private readonly otpUtil: OtpUtil,
+    private readonly notificationService: NotificationService
   ) { }
 
   async execute(
-    request: ResendVerificationDto,
-    correlationId?: string,
-  ): Promise<any> {
+    request: ResendVerificationDto
+  ): Promise<ResendVerificationResponse> {
+    try {
+      const identifier = request.identifier;
+      this.logger.info("Processing resend verification request", {
+        identifier: identifier,
+      });
 
-    const identifier = request.identifier;
-    this.logger.info('Processing resend verification request', {
-      identifier: identifier,
-    });
+      if (!identifier) {
+        return ResponseBuilder.error<ResendVerificationResponse>(
+          createRequiredError("identifier")
+        );
+      }
 
-    // Find user by identifier (email)
-    const user = await this.userRepository.findByEmail(identifier);
+      // Find user by identifier (email)
+      const user = await this.userRepository.findByEmail(identifier);
 
-    if (!user) {
-      this.logger.warn(
-        'Resend verification attempted for non-existent identifier',
-        {
-          identifier: identifier,
-        },
+      if (!user) {
+        this.logger.warn(
+          "Resend verification attempted for non-existent identifier",
+          {
+            identifier: identifier,
+          }
+        );
+
+        // For security, return generic success response - don't reveal user existence
+        return ResponseBuilder.success<ResendVerificationResponse>(
+          {
+            verification_reference: "non-existent-user",
+            verification_sent_at: new Date(),
+          },
+          "Verification resent",
+          200
+        ) as any;
+      }
+
+      // Check if user is already verified
+      if (user.isEmailVerified) {
+        this.logger.warn(
+          "Resend verification attempted for already verified user",
+          {
+            userId: user.id,
+            identifier: identifier,
+          }
+        );
+
+        // For security, return generic success response - don't reveal user is already verified
+        return ResponseBuilder.success<ResendVerificationResponse>(
+          {
+            verification_reference: "already-verified-user",
+            verification_sent_at: new Date(),
+          },
+          "Verification resent",
+          200
+        ) as any;
+      }
+
+      // Enforce pending verification lifecycle state for consistency
+      if (user.status !== UserStatus.PENDING_VERIFICATION) {
+        this.logger.warn(
+          "Resend verification attempted but user not pending verification",
+          {
+            userId: user.id,
+            identifier: identifier,
+            current_status: user.status,
+          }
+        );
+
+        // For security, return generic success response - don't reveal user status
+        return ResponseBuilder.success<ResendVerificationResponse>(
+          {
+            verification_reference: "invalid-status-user",
+            verification_sent_at: new Date(),
+          },
+          "Verification resent",
+          200
+        ) as any;
+      }
+
+      // Generate new verification OTP and reference
+      const verificationOtp = this.otpUtil.generate6DigitOtp();
+      const verificationReference = this.otpUtil.generateOtpReference(
+        identifier,
+        "EMAIL_VERIFICATION"
       );
 
-      // For security, return generic success response - don't reveal user existence
-      return {
-        verification_reference: 'non-existent-user',
-        verification_sent_at: new Date(),
-      };
-    }
+      const verificationExpiryMinutes = 10;
 
-    // Check if user is already verified
-    if (user.isEmailVerified) {
-      this.logger.warn(
-        'Resend verification attempted for already verified user',
-        {
-          userId: user.id,
-          identifier: identifier,
+      // Store OTP for verification
+      await this.storeOtpUseCase.execute({
+        reference: verificationReference,
+        otp: verificationOtp,
+        userId: user.id!,
+        email: user.email,
+        type: OtpType.EMAIL_VERIFICATION,
+        expiryMinutes: verificationExpiryMinutes, // Standard expiry for email verification
+      });
+
+      await this.notificationService.dispatchEvent({
+        eventKey: "auth.email_verification",
+        userId: user.id!,
+        variables: {
+          otp_code: verificationOtp,
+          otp_reference: verificationReference,
+          expiry_minutes: verificationExpiryMinutes,
         },
-      );
-
-      // For security, return generic success response - don't reveal user is already verified
-      return {
-        verification_reference: 'already-verified-user',
-        verification_sent_at: new Date(),
-      };
-    }
-
-    // Enforce pending verification lifecycle state for consistency
-    if (user.status !== UserStatus.PENDING_VERIFICATION) {
-      this.logger.warn(
-        'Resend verification attempted but user not pending verification',
-        {
-          userId: user.id,
-          identifier: identifier,
-          current_status: user.status,
+        metadata: {
+          otp_reference: verificationReference,
+          otp_type: OtpType.EMAIL_VERIFICATION,
         },
+      });
+
+      this.logger.info("New verification OTP generated and stored", {
+        userId: user.id,
+        identifier: identifier,
+        verification_reference: verificationReference,
+      });
+
+      this.logger.info("Verification resent successfully", {
+        userId: user.id,
+        identifier: identifier,
+        verification_reference: verificationReference,
+      });
+
+      return ResponseBuilder.success<ResendVerificationResponse>(
+        {
+          verification_reference: verificationReference,
+          verification_sent_at: new Date(),
+        },
+        "Verification resent",
+        200
+      ) as any;
+    } catch (error) {
+      this.logger.error(
+        "Failed to resend verification",
+        error instanceof Error ? error : new Error(String(error))
       );
-
-      // For security, return generic success response - don't reveal user status
-      return {
-        verification_reference: 'invalid-status-user',
-        verification_sent_at: new Date(),
-      };
+      return ResponseBuilder.error<ResendVerificationResponse>(
+        createInternalError("Failed to resend verification")
+      );
     }
-
-    // Generate new verification OTP and reference
-    const verificationOtp = this.otpUtil.generate6DigitOtp();
-    const verificationReference = this.otpUtil.generateOtpReference(
-      identifier,
-      'EMAIL_VERIFICATION',
-    );
-
-    // Store OTP for verification
-    await this.storeOtpUseCase.execute({
-      reference: verificationReference,
-      otp: verificationOtp,
-      userId: user.id!,
-      email: user.email,
-      type: OtpType.EMAIL_VERIFICATION,
-      expiryMinutes: 10, // Standard expiry for email verification
-    });
-
-    this.logger.info('New verification OTP generated and stored', {
-      userId: user.id,
-      identifier: identifier,
-      verification_reference: verificationReference,
-    });
-
-
-    this.logger.info('Verification resent successfully', {
-      userId: user.id,
-      identifier: identifier,
-      verification_reference: verificationReference,
-    });
-
-    return {
-      verification_reference: verificationReference,
-      verification_sent_at: new Date(),
-    };
   }
 }

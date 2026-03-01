@@ -9,7 +9,7 @@ import { LoggingInterceptor, ResponseInterceptor } from "./common/interceptors";
 import { HttpExceptionFilter, RATE_LIMIT_CONSTANTS } from "./common";
 import { PresentationModule } from "./presentation/presentation.module";
 import { InfrastructureModule } from "./infrastructure/infrastructure.module";
-
+import { SeedingModule } from "./infrastructure/database/seeding/seeding.module";
 
 /**
  * Gateway Service Root Module
@@ -50,7 +50,8 @@ import { InfrastructureModule } from "./infrastructure/infrastructure.module";
     MainBootstrapModule,
     BootstrapModule,
     InfrastructureModule,
-    PresentationModule
+    PresentationModule,
+    SeedingModule,
   ],
   providers: [
     // Global request logging

@@ -1,7 +1,21 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import { AppConfig, CacheConfig, DatabaseConfig, DevelopmentConfig, EnvironmentConfig, HealthConfig, JwtConfig, LoggingConfig, MonitoringConfig, OtpConfig, PerformanceConfig, SecurityConfig, SwaggerConfig } from "./config.types";
-
+import {
+  AppConfig,
+  CacheConfig,
+  DatabaseConfig,
+  DevelopmentConfig,
+  EnvironmentConfig,
+  HealthConfig,
+  JwtConfig,
+  LoggingConfig,
+  MailtrapConfig,
+  MonitoringConfig,
+  OtpConfig,
+  PerformanceConfig,
+  SecurityConfig,
+  SwaggerConfig,
+} from "./config.types";
 
 /**
  * Configuration Helper Service
@@ -11,8 +25,8 @@ import { AppConfig, CacheConfig, DatabaseConfig, DevelopmentConfig, EnvironmentC
 export class ConfigHelper {
   constructor(private configService: ConfigService<EnvironmentConfig>) { }
   /**
-    * Get application configuration
-    */
+   * Get application configuration
+   */
   get app(): AppConfig {
     return this.configService.get<AppConfig>("app", { infer: true })!;
   }
@@ -25,8 +39,8 @@ export class ConfigHelper {
   }
 
   /**
-  * Get OTP configuration
-  */
+   * Get OTP configuration
+   */
   get otp(): OtpConfig {
     return this.configService.get<OtpConfig>("otp", { infer: true })!;
   }
@@ -92,6 +106,15 @@ export class ConfigHelper {
   }
 
   /**
+   * Get Mailtrap configuration
+   */
+  get mailtrap(): MailtrapConfig {
+    return this.configService.get<MailtrapConfig>("mailtrap", {
+      infer: true,
+    })!;
+  }
+
+  /**
    * Get monitoring configuration (optional)
    */
   get monitoring(): MonitoringConfig | undefined {
@@ -99,8 +122,8 @@ export class ConfigHelper {
   }
 
   /**
- * Environment checks
- */
+   * Environment checks
+   */
   get isDevelopment(): boolean {
     return this.app.node_env === "development";
   }
@@ -224,7 +247,6 @@ export class ConfigHelper {
   shouldLogLevel(level: string): boolean {
     return this.getLogLevels().includes(level.toLowerCase());
   }
-
 
   /**
    * Get Swagger base URL

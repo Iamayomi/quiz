@@ -1,14 +1,60 @@
-
-import { Global, Inject, Module, OnModuleDestroy } from '@nestjs/common';
-import { ConfigModule, ConfigService } from '@nestjs/config';
-import { Pool } from 'pg';
-import { drizzle } from 'drizzle-orm/node-postgres';
-import { DATABASE_POOL, DRIZZLE_DB, EnvironmentConfig } from '@/config';
-import { StructuredLogger } from '@/common';
-import { DatabaseMonitor } from './database.monitor';
-import { DatabaseWarmup } from './database.warmup';
-import * as schema from './schema';
-
+import { Global, Module } from "@nestjs/common";
+import { ConfigModule, ConfigService } from "@nestjs/config";
+import { Pool } from "pg";
+import { drizzle } from "drizzle-orm/node-postgres";
+import { DATABASE_POOL, DRIZZLE_DB, EnvironmentConfig } from "@/config";
+import { DatabaseMonitor } from "./database.monitor";
+import { DatabaseWarmup } from "./database.warmup";
+import * as schema from "./schema";
+import type { DrizzleDb } from "./database.types";
+import {
+  OtpRepository,
+  SubjectRepository,
+  UserRepository,
+  ExamRepository,
+  QuestionRepository,
+  QuestionOptionRepository,
+  ExamSessionRepository,
+  UserAnswerRepository,
+  DataUsageRepository,
+  SubscriptionRepository,
+  SubscriptionPlanRepository,
+  SubscriptionBenefitRepository,
+  PaymentTransactionRepository,
+  AsistantSessionRepository,
+  AsistantMessageRepository,
+  AsistantAssetRepository,
+  AsistantFeedbackRepository,
+  AsistantSettingsRepository,
+  AsistantKbSubjectRepository,
+  AsistantKbEntryRepository,
+  ForumCategoryRepository,
+  ForumThreadRepository,
+  ForumPostRepository,
+  ForumPostReactionRepository,
+  ForumCommentRepository,
+  ForumBookmarkRepository,
+  ForumCommentReactionRepository,
+  ForumThreadViewRepository,
+  ForumReportRepository,
+  NotificationTemplateRepository,
+  NotificationRepository,
+  UserXpRepository,
+  XpTransactionRepository,
+  UserStreakRepository,
+  StreakLogRepository,
+  BadgeRepository,
+  UserBadgeRepository,
+  BadgeProgressRepository,
+  TaskRepository,
+  UserTaskRepository,
+  ChallengeRepository,
+  ChallengeParticipantRepository,
+  LeaderboardRepository,
+  LeaderboardEntryRepository,
+  ActivityEventRepository,
+  DailyMetricRepository,
+} from "./repository";
 
 @Global()
 @Module({
@@ -18,9 +64,12 @@ import * as schema from './schema';
     DatabaseWarmup,
     {
       provide: DATABASE_POOL,
-      useFactory: (config: ConfigService<EnvironmentConfig>, monitor: DatabaseMonitor) => {
-        const db = config.get('database', { infer: true });
-        if (!db?.uri) throw new Error('DATABASE_URL not defined');
+      useFactory: (
+        config: ConfigService<EnvironmentConfig>,
+        monitor: DatabaseMonitor
+      ) => {
+        const db = config.get("database", { infer: true });
+        if (!db?.uri) throw new Error("DATABASE_URL not defined");
 
         const pool = new Pool({
           connectionString: db.uri,
@@ -33,35 +82,118 @@ import * as schema from './schema';
           // ssl: db.pool.ssl,
         });
 
-        pool.on('error', (err) => monitor.onFailure(err));
-        pool.on('connect', () => monitor.onRecovery());
+        pool.on("error", err => monitor.onFailure(err));
+        pool.on("connect", () => monitor.onRecovery());
 
         return pool;
       },
       inject: [ConfigService, DatabaseMonitor],
     },
     {
-      provide: 'DRIZZLE',
-      useFactory: (pool: Pool) =>
+      provide: DRIZZLE_DB,
+      useFactory: (pool: Pool): DrizzleDb =>
         drizzle(pool, {
           schema,
-          logger: process.env.NODE_ENV === 'development',
+          logger: process.env.NODE_ENV === "development",
         }),
       inject: [DATABASE_POOL],
     },
+    // Repositories
+    UserRepository,
+    OtpRepository,
+    SubjectRepository,
+    ExamRepository,
+    QuestionRepository,
+    QuestionOptionRepository,
+    ExamSessionRepository,
+    UserAnswerRepository,
+    DataUsageRepository,
+    SubscriptionRepository,
+    SubscriptionPlanRepository,
+    SubscriptionBenefitRepository,
+    PaymentTransactionRepository,
+    AsistantSessionRepository,
+    AsistantMessageRepository,
+    AsistantAssetRepository,
+    AsistantFeedbackRepository,
+    AsistantSettingsRepository,
+    AsistantKbSubjectRepository,
+    AsistantKbEntryRepository,
+    ForumCategoryRepository,
+    ForumThreadRepository,
+    ForumPostRepository,
+    ForumPostReactionRepository,
+    ForumCommentRepository,
+    ForumBookmarkRepository,
+    ForumCommentReactionRepository,
+    ForumThreadViewRepository,
+    ForumReportRepository,
+    NotificationTemplateRepository,
+    NotificationRepository,
+    UserXpRepository,
+    XpTransactionRepository,
+    UserStreakRepository,
+    StreakLogRepository,
+    BadgeRepository,
+    UserBadgeRepository,
+    BadgeProgressRepository,
+    TaskRepository,
+    UserTaskRepository,
+    ChallengeRepository,
+    ChallengeParticipantRepository,
+    LeaderboardRepository,
+    LeaderboardEntryRepository,
+    ActivityEventRepository,
+    DailyMetricRepository,
   ],
-  exports: ['DRIZZLE'],
+  exports: [
+    DRIZZLE_DB, // Repositories
+    UserRepository,
+    OtpRepository,
+    SubjectRepository,
+    ExamRepository,
+    QuestionRepository,
+    QuestionOptionRepository,
+    ExamSessionRepository,
+    UserAnswerRepository,
+    DataUsageRepository,
+    SubscriptionRepository,
+    SubscriptionPlanRepository,
+    SubscriptionBenefitRepository,
+    PaymentTransactionRepository,
+    AsistantSessionRepository,
+    AsistantMessageRepository,
+    AsistantAssetRepository,
+    AsistantFeedbackRepository,
+    AsistantSettingsRepository,
+    AsistantKbSubjectRepository,
+    AsistantKbEntryRepository,
+    ForumCategoryRepository,
+    ForumThreadRepository,
+    ForumPostRepository,
+    ForumPostReactionRepository,
+    ForumCommentRepository,
+    ForumBookmarkRepository,
+    ForumCommentReactionRepository,
+    ForumThreadViewRepository,
+    ForumReportRepository,
+    NotificationTemplateRepository,
+    NotificationRepository,
+    UserXpRepository,
+    XpTransactionRepository,
+    UserStreakRepository,
+    StreakLogRepository,
+    BadgeRepository,
+    UserBadgeRepository,
+    BadgeProgressRepository,
+    TaskRepository,
+    UserTaskRepository,
+    ChallengeRepository,
+    ChallengeParticipantRepository,
+    LeaderboardRepository,
+    LeaderboardEntryRepository,
+    ActivityEventRepository,
+    DailyMetricRepository,
+  ],
 })
-export class DatabaseModule implements OnModuleDestroy {
-  private readonly logger = new StructuredLogger(DatabaseModule.name);
-
-  constructor(
-    @Inject(DATABASE_POOL) private readonly pool: Pool,
-  ) { }
-
-  async onModuleDestroy() {
-    this.logger.error('Shutting down PostgreSQL pool...');
-    await this.pool.end();
-    this.logger.info('PostgreSQL pool closed');
-  }
-}
+export class DatabaseModule { }

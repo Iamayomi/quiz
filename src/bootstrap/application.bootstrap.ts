@@ -2,7 +2,6 @@ import {
   INestApplication,
   Injectable,
   Logger,
-  Optional,
   RequestMethod,
   ValidationPipe,
 } from "@nestjs/common";
@@ -39,8 +38,8 @@ export class ApplicationBootstrap
 
   constructor(
     private readonly configService: ConfigService<EnvironmentConfig>,
-    private readonly swaggerBootstrap: SwaggerBootstrap) {
-  }
+    private readonly swaggerBootstrap: SwaggerBootstrap
+  ) { }
 
   /**
    * Initialize the application
@@ -49,11 +48,12 @@ export class ApplicationBootstrap
     this.logger.log("Initializing Elevot API  Service...");
 
     try {
-
       // Configure application
       await this.configure(app);
 
-      this.logger.log("Elevot API  Service initialization completed successfully");
+      this.logger.log(
+        "Elevot API  Service initialization completed successfully"
+      );
     } catch (error) {
       this.logger.error("Elevot API  Service initialization failed:", error);
       throw error;
@@ -83,7 +83,7 @@ export class ApplicationBootstrap
     // // Configure validation
     this.configureValidation(app);
 
-    // // Configure filters
+    // // Configure filters 
     this.configureFilters(app);
 
     // // Configure health checks
@@ -126,7 +126,6 @@ export class ApplicationBootstrap
     const appConfig = this.configService.get("app")!;
 
     try {
-
       // Start HTTP server
       await app.listen(appConfig.port);
 
@@ -141,16 +140,15 @@ export class ApplicationBootstrap
    * Shutdown the application
    */
   async shutdown(app: INestApplication): Promise<void> {
-    this.logger.log("🛑 Shutting down Elevot API Service...");
+    this.logger.log("🛑 Shutting down Elevot App API...");
 
     try {
-
       // Shutdown HTTP server
       await app.close();
 
-      this.logger.log("Elevot API Service shutdown completed successfully");
+      this.logger.log("Elevot App API  shutdown completed successfully");
     } catch (error) {
-      this.logger.error("Elevot API Service shutdown failed:", error);
+      this.logger.error("Elevot App API  shutdown failed:", error);
     }
   }
 
@@ -188,7 +186,9 @@ export class ApplicationBootstrap
    * Configure CORS
    */
   configureCors(app: INestApplication): void {
-    const securityConfig = this.configService.get("security.middleware", { infer: true })!;
+    const securityConfig = this.configService.get("security.middleware", {
+      infer: true,
+    })!;
 
     app.enableCors({
       origin: securityConfig.cors_origin.includes("*")
@@ -225,7 +225,9 @@ export class ApplicationBootstrap
    */
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   configureRateLimit(app: INestApplication): void {
-    const rateLimitConfig = this.configService.get('security.rate_limit', { infer: true })!;
+    const rateLimitConfig = this.configService.get("security.rate_limit", {
+      infer: true,
+    })!;
 
     // Rate limiting is configured globally in app.module.ts via ThrottlerModule
     // Here we can add additional custom rate limiting logic if needed
@@ -295,7 +297,6 @@ export class ApplicationBootstrap
     this.logger.log("🩺 Performing startup health check...");
 
     try {
-
       this.logger.log("All health checks passed");
       return true;
     } catch (error) {

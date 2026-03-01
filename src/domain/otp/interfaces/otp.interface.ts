@@ -1,4 +1,4 @@
-import { OtpType, OtpStatus } from '../../../common/enums/otp.enum';
+import { OtpStatus, OtpType } from "@/common";
 
 export interface OtpProps {
   id?: string;
@@ -39,10 +39,10 @@ export interface VerifyOtpResponse {
   type?: OtpType;
   // Prefer enums for consistency: use OtpStatus.EXPIRED instead of string
   error?:
-    | 'INVALID_REFERENCE'
-    | OtpStatus.EXPIRED
-    | 'INVALID_OTP'
-    | 'TOO_MANY_ATTEMPTS';
+  | "INVALID_REFERENCE"
+  | OtpStatus.EXPIRED
+  | "INVALID_OTP"
+  | "TOO_MANY_ATTEMPTS";
 }
 
 export interface ValidateOtpReferenceRequest {

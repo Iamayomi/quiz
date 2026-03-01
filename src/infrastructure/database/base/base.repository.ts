@@ -1,6 +1,5 @@
-// src/repositories/base.repository.ts
-import { Injectable, Logger } from '@nestjs/common';
-import { NodePgDatabase } from 'drizzle-orm/node-postgres';
+import { Injectable } from "@nestjs/common";
+import { NodePgDatabase } from "drizzle-orm/node-postgres";
 import {
   InferInsertModel,
   InferSelectModel,
@@ -9,21 +8,15 @@ import {
   asc,
   desc,
   eq,
-  inArray,
   sql,
   isNull,
   ilike,
   count,
-  avg,
-  sum,
-  max,
-  min,
   or,
-  type Placeholder,
-} from 'drizzle-orm';
-import { PgTable, PgTableWithColumns } from 'drizzle-orm/pg-core';
+} from "drizzle-orm";
+import { PgTableWithColumns } from "drizzle-orm/pg-core";
 
-export type OrderBy<T> = { column: keyof T; direction: 'asc' | 'desc' }[];
+export type OrderBy<T> = { column: keyof T; direction: "asc" | "desc" }[];
 
 export interface PaginateResult<T> {
   items: T[];
@@ -41,30 +34,56 @@ export interface CursorPaginateResult<T> {
   nextCursor?: string | number;
   endCursor?: string | number;
 }
-
+/**
+ * BaseRepository provides common database operations for a given table.
+ * It includes methods for CRUD operations, pagination, searching, and more.
+ * All specific repositories should extend this base class to inherit these functionalities.
+ * It also implements soft delete and audit fields handling if the table has the relevant columns.
+ * The class uses Drizzle ORM for database interactions and is designed to work with PostgreSQL.
+ * Example usage:
+ * @Injectable()
+ * export class UserRepository extends BaseRepository<typeof usersTable, User, NewUser> {
+ *   constructor(@Inject(DRIZZLE_DB) db: DrizzleDb) {
+ *     super(db, usersTable);
+ *   }
+ * }
+ * Note: The generic parameters are:
+ * TTable - The Drizzle table definition type.
+ * TSelect - The type of the selected model (usually inferred from the table).
+ * TInsert - The type of the insert model (usually inferred from the table).
+ * The repository automatically handles createdAt and updatedAt fields if they exist in the table, and supports soft deletion using deletedAt or isActive fields.
+ * It also provides advanced querying capabilities such as full-text search, fuzzy search, and JSONB queries.
+ * All methods are designed to be used within a NestJS service and can be easily extended or overridden in specific repositories for custom behavior.
+ * The transaction method allows executing multiple database operations atomically, ensuring data integrity.
+ * The paginate and cursorPaginate methods provide easy pagination support for listing endpoints.
+ * The searchText, fullTextSearch, and fuzzySearch methods offer flexible searching capabilities based on the underlying database features.
+ * The jsonContains and jsonPathEquals methods allow querying JSONB fields effectively.
+ * Overall, this BaseRepository serves as a robust foundation for building data access layers in a NestJS application using Drizzle ORM.
+ *
+ */
 @Injectable()
 export class BaseRepository<
   TTable extends PgTableWithColumns<any>,
   TSelect = InferSelectModel<TTable>,
   TInsert = InferInsertModel<TTable>,
 > {
-  private readonly logger = new Logger(BaseRepository.name);
-
   constructor(
     protected readonly db: NodePgDatabase<Record<string, unknown>>,
     protected readonly table: TTable,
-    protected readonly tableName: string = (table as any)._?.name ?? 'unknown',
-  ) {}
+    protected readonly tableName: string = (table as any)._?.name ?? "unknown"
+  ) { }
 
   // ===================== AUDIT & SOFT DELETE =====================
-  private withAudit(data: Partial<TInsert>): Partial<TInsert> {
+  private withAudit(
+    data: Partial<TInsert> | Record<string, any>
+  ): Partial<TInsert> | Record<string, any> {
     const now = new Date();
     const result = { ...data } as any;
 
-    if ('updatedAt' in this.table) {
+    if ("updatedAt" in this.table) {
       result.updatedAt = now;
     }
-    if ('createdAt' in this.table && !('id' in data)) {
+    if ("createdAt" in this.table && !("id" in data)) {
       result.createdAt = now;
     }
 
@@ -74,10 +93,10 @@ export class BaseRepository<
   private activeFilter(): SQL | undefined {
     const conditions: SQL[] = [];
 
-    if ('deletedAt' in this.table) {
+    if ("deletedAt" in this.table) {
       conditions.push(isNull((this.table as any).deletedAt));
     }
-    if ('isActive' in this.table) {
+    if ("isActive" in this.table) {
       conditions.push(eq((this.table as any).isActive, true));
     }
 
@@ -111,9 +130,11 @@ export class BaseRepository<
       orderBy?: OrderBy<TSelect>;
       limit?: number;
       offset?: number;
-    },
+    }
   ): Promise<TSelect[]> {
-    let query: any = this.db.select().from(this.table as PgTableWithColumns<any>);
+    let query: any = this.db
+      .select()
+      .from(this.table as PgTableWithColumns<any>);
 
     const filter = and(where, this.activeFilter());
     if (filter) query = query.where(filter);
@@ -121,7 +142,7 @@ export class BaseRepository<
     if (options?.orderBy?.length) {
       const orders = options.orderBy.map(({ column, direction }) => {
         const col = (this.table as any)[column];
-        return direction === 'asc' ? asc(col) : desc(col);
+        return direction === "asc" ? asc(col) : desc(col);
       });
       query = query.orderBy(...orders);
     }
@@ -144,16 +165,22 @@ export class BaseRepository<
 
   async createMany(data: TInsert[]): Promise<TSelect[]> {
     if (data.length === 0) return [];
-    const audited = data.map((d) => this.withAudit(d));
-    const rows = await this.db.insert(this.table).values(audited as TInsert[]).returning();
+    const audited = data.map(d => this.withAudit(d));
+    const rows = await this.db
+      .insert(this.table)
+      .values(audited as TInsert[])
+      .returning();
     return rows as unknown as TSelect[];
   }
 
-  async updateById(id: number | string, data: Partial<TInsert>): Promise<TSelect | null> {
+  async updateById(
+    id: number | string,
+    data: Partial<TInsert> | Record<string, any>
+  ): Promise<TSelect | null> {
     const audited = this.withAudit(data);
     const rows = await this.db
       .update(this.table)
-      .set(audited)
+      .set(audited as any)
       .where(and(eq((this.table as any).id, id), this.activeFilter()))
       .returning();
 
@@ -164,20 +191,20 @@ export class BaseRepository<
     const audited = this.withAudit(data);
     const rows = await this.db
       .update(this.table)
-      .set(audited)
+      .set(audited as any)
       .where(and(where, this.activeFilter()))
       .returning();
-    
+
     return rows as unknown as TSelect[];
   }
 
   async upsert(
     data: TInsert & { id?: number | string },
-    conflictTarget: keyof TSelect | (keyof TSelect)[] = 'id' as keyof TSelect,
+    conflictTarget: keyof TSelect | (keyof TSelect)[] = "id" as keyof TSelect
   ): Promise<TSelect> {
     const audited = this.withAudit(data);
     const target = Array.isArray(conflictTarget)
-      ? conflictTarget.map((c) => (this.table as any)[c])
+      ? conflictTarget.map(c => (this.table as any)[c])
       : (this.table as any)[conflictTarget];
 
     const rows = await this.db
@@ -185,7 +212,7 @@ export class BaseRepository<
       .values(audited as TInsert)
       .onConflictDoUpdate({
         target,
-        set: audited,
+        set: audited as any,
       })
       .returning();
 
@@ -194,8 +221,8 @@ export class BaseRepository<
 
   async softDelete(id: number | string): Promise<TSelect | null> {
     const updates: Partial<TInsert> = {} as any;
-    if ('deletedAt' in this.table) (updates as any).deletedAt = new Date();
-    if ('isActive' in this.table) (updates as any).isActive = false;
+    if ("deletedAt" in this.table) (updates as any).deletedAt = new Date();
+    if ("isActive" in this.table) (updates as any).isActive = false;
 
     return this.updateById(id, updates);
   }
@@ -211,28 +238,32 @@ export class BaseRepository<
 
   async restore(id: number | string): Promise<TSelect | null> {
     const updates: Partial<TInsert> = {} as any;
-    if ('deletedAt' in this.table) (updates as any).deletedAt = null;
-    if ('isActive' in this.table) (updates as any).isActive = true;
+    if ("deletedAt" in this.table) (updates as any).deletedAt = null;
+    if ("isActive" in this.table) (updates as any).isActive = true;
 
     return this.updateById(id, updates);
   }
 
   // ===================== PAGINATION =====================
-  async paginate(options: {
-    page?: number;
-    limit?: number;
-    where?: SQL;
-    orderBy?: OrderBy<TSelect>;
-  } = {}): Promise<PaginateResult<TSelect>> {
+  async paginate(
+    options: {
+      page?: number;
+      limit?: number;
+      where?: SQL;
+      orderBy?: OrderBy<TSelect>;
+    } = {}
+  ): Promise<PaginateResult<TSelect>> {
     const page = options.page ?? 1;
     const limit = options.limit ?? 20;
     const offset = (page - 1) * limit;
 
-    const orderBy = options.orderBy ?? [{ column: 'id' as keyof TSelect, direction: 'desc' }];
+    const orderBy = options.orderBy ?? [
+      { column: "id" as keyof TSelect, direction: "desc" },
+    ];
 
     const orders = orderBy.map(({ column, direction }) => {
       const col = (this.table as any)[column];
-      return direction === 'asc' ? asc(col) : desc(col);
+      return direction === "asc" ? asc(col) : desc(col);
     });
 
     const [items, countResult] = await Promise.all([
@@ -275,23 +306,27 @@ export class BaseRepository<
       limit,
       cursor,
       where,
-      orderBy = [{ column: 'id' as keyof TSelect, direction: 'desc' }],
-      cursorColumn = 'id' as keyof TSelect,
+      orderBy = [{ column: "id" as keyof TSelect, direction: "desc" }],
+      cursorColumn = "id" as keyof TSelect,
     } = options;
 
     const orders = orderBy.map(({ column, direction }) => {
       const col = (this.table as any)[column];
-      return direction === 'asc' ? asc(col) : desc(col);
+      return direction === "asc" ? asc(col) : desc(col);
     });
 
-    let query: any = this.db.select().from(this.table as PgTableWithColumns<any>);
+    let query: any = this.db
+      .select()
+      .from(this.table as PgTableWithColumns<any>);
 
     const filter = and(where, this.activeFilter());
     if (filter) query = query.where(filter);
 
     if (cursor !== undefined) {
-      const op = orderBy[0].direction === 'desc' ? sql`<` : sql`>`;
-      query = query.where(sql`${(this.table as any)[cursorColumn]} ${op} ${cursor}`);
+      const op = orderBy[0].direction === "desc" ? sql`<` : sql`>`;
+      query = query.where(
+        sql`${(this.table as any)[cursorColumn]} ${op} ${cursor}`
+      );
     }
 
     query = query.orderBy(...orders).limit(limit + 1);
@@ -300,25 +335,38 @@ export class BaseRepository<
     const hasNext = items.length > limit;
     if (hasNext) items.pop();
 
-    const nextCursor = items.length > 0 ? (items[items.length - 1] as any)[cursorColumn] : undefined;
-    const endCursor = items.length > 0 ? (items[items.length - 1] as any)[cursorColumn] : undefined;
+    const nextCursor =
+      items.length > 0
+        ? (items[items.length - 1] as any)[cursorColumn]
+        : undefined;
+    const endCursor =
+      items.length > 0
+        ? (items[items.length - 1] as any)[cursorColumn]
+        : undefined;
 
     return { items, hasNext, nextCursor, endCursor };
   }
 
   // ===================== SEARCH =====================
-  async searchText(search: string, fields: (keyof TSelect)[]): Promise<TSelect[]> {
-    const conditions = fields.map((field) =>
-      ilike((this.table as any)[field], `%${search}%`),
+  async searchText(
+    search: string,
+    fields: (keyof TSelect)[]
+  ): Promise<TSelect[]> {
+    const conditions = fields.map(field =>
+      ilike((this.table as any)[field], `%${search}%`)
     );
     return this.findMany(or(...conditions));
   }
 
-  async fullTextSearch(query: string, fields: (keyof TSelect)[]): Promise<TSelect[]> {
-    const vectorParts = fields.map((f) => sql`${(this.table as any)[f]}::text`);
-    const vector = vectorParts.length > 1
-      ? sql.join(vectorParts, sql` || ' ' || `)
-      : vectorParts[0] ?? sql``;
+  async fullTextSearch(
+    query: string,
+    fields: (keyof TSelect)[]
+  ): Promise<TSelect[]> {
+    const vectorParts = fields.map(f => sql`${(this.table as any)[f]}::text`);
+    const vector =
+      vectorParts.length > 1
+        ? sql.join(vectorParts, sql` || ' ' || `)
+        : (vectorParts[0] ?? sql``);
 
     const tsquery = sql`plainto_tsquery('english', ${query})`;
     const tsvector = sql`to_tsvector('english', ${vector})`;
@@ -330,7 +378,11 @@ export class BaseRepository<
       .orderBy(sql`ts_rank(${tsvector}, ${tsquery}) DESC`);
   }
 
-  async fuzzySearch(field: keyof TSelect, value: string, threshold = 0.3): Promise<TSelect[]> {
+  async fuzzySearch(
+    field: keyof TSelect,
+    value: string,
+    threshold = 0.3
+  ): Promise<TSelect[]> {
     const col = (this.table as any)[field];
     return this.db
       .select()
@@ -344,8 +396,14 @@ export class BaseRepository<
     return this.findMany(sql`${(this.table as any)[field]} @> ${value}::jsonb`);
   }
 
-  jsonPathEquals(field: keyof TSelect, path: string[], value: any): Promise<TSelect[]> {
-    return this.findMany(sql`${(this.table as any)[field]} #>> ${`{${path.join(',')}}`} = ${value}`);
+  jsonPathEquals(
+    field: keyof TSelect,
+    path: string[],
+    value: any
+  ): Promise<TSelect[]> {
+    return this.findMany(
+      sql`${(this.table as any)[field]} #>> ${`{${path.join(",")}}`} = ${value}`
+    );
   }
 
   // ===================== AGGREGATIONS =====================
@@ -363,7 +421,9 @@ export class BaseRepository<
   }
 
   // ===================== TRANSACTION =====================
-  async transaction<R>(cb: (tx: NodePgDatabase<Record<string, unknown>>) => Promise<R>): Promise<R> {
+  async transaction<R>(
+    cb: (tx: NodePgDatabase<Record<string, unknown>>) => Promise<R>
+  ): Promise<R> {
     return this.db.transaction(cb);
   }
 }

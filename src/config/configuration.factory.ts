@@ -1,5 +1,24 @@
-import { AppConfig, CacheConfig, DatabaseConfig, DevelopmentConfig, EnvironmentConfig, HealthConfig, JwtConfig, LoggingConfig, MonitoringConfig, OtpConfig, PerformanceConfig, SecurityConfig, SwaggerConfig } from "./config.types";
-
+import {
+  AppConfig,
+  CacheConfig,
+  CloudinaryConfig,
+  DatabaseConfig,
+  DevelopmentConfig,
+  EnvironmentConfig,
+  FirebaseConfig,
+  HealthConfig,
+  JwtConfig,
+  LoggingConfig,
+  MonitoringConfig,
+  OtpConfig,
+  PayazaConfig,
+  MailtrapConfig,
+  PerformanceConfig,
+  SecurityConfig,
+  SeedingConfig,
+  SwaggerConfig,
+  GeminiConfig,
+} from "./config.types";
 
 /**
  * Configuration Factory
@@ -64,20 +83,65 @@ export const configurationFactory = (): EnvironmentConfig => {
   // Database Configuration
   const database: DatabaseConfig = {
     uri:
-      process.env.DATABASE_URI || 'postgresql://postgres:myserver@localhost:5432/elevot',
+      process.env.DATABASE_URI ||
+      "postgresql://postgres:myserver@localhost:5432/elevot",
     max_pool_size: parseNumber(process.env.DB_MAX_POOL_SIZE, 10),
     min_pool_size: parseNumber(process.env.DB_MIN_POOL_SIZE, 5),
     connect_timeout_ms: parseNumber(process.env.DB_CONNECT_TIMEOUT_MS, 10000),
-    idle_timeout_ms: parseNumber(
-      process.env.DB_IDLE_TIMEOUT_MS,
-      30000,
-    ),
+    idle_timeout_ms: parseNumber(process.env.DB_IDLE_TIMEOUT_MS, 30000),
+  };
+
+  // Firebase Configuration
+  const firebase: FirebaseConfig = {
+    project_id: process.env.FIREBASE_PROJECT_ID || "your-project-id",
+    private_key: process.env.FIREBASE_PRIVATE_KEY || "your-private-key",
+    client_email: process.env.FIREBASE_CLIENT_EMAIL || "your-client-email",
+  };
+
+  // Cloudinary Configuration
+  const cloudinary: CloudinaryConfig = {
+    cloud_name: process.env.CLOUDINARY_CLOUD_NAME || "your-cloud-name",
+    api_key: process.env.CLOUDINARY_API_KEY || "your-api-key",
+    api_secret: process.env.CLOUDINARY_API_SECRET || "your-api-secret",
+  };
+
+  // Payaza Configuration
+  const payaza: PayazaConfig = {
+    base_url: process.env.PAYAZA_BASE_URL || "https://api.payaza.africa",
+    authorization: stripQuotes(process.env.PAYAZA_AUTHORIZATION || "") || "",
+    secret_key: stripQuotes(process.env.PAYAZA_SECRET_KEY || "") || "",
+    signature_header:
+      process.env.PAYAZA_SIGNATURE_HEADER || "x-payaza-signature",
+  };
+
+  // Mailtrap Configuration (SMTP)
+  const mailtrap: MailtrapConfig = {
+    base_url:
+      process.env.MAILTRAP_BASE_URL || "https://send.api.mailtrap.io/api/send",
+    api_token: process.env.MAILTRAP_API_TOKEN || "fghbjnmkl,;pojiuhgyyjnmk",
+    mail_host: process.env.MAILTRAP_HOST || "",
+    mail_port: parseNumber(process.env.MAILTRAP_PORT, 587),
+    mail_user: process.env.MAILTRAP_USER || "",
+    mail_pass: stripQuotes(process.env.MAILTRAP_PASS || "") || "",
+    from_email: process.env.MAILTRAP_FROM_EMAIL || "",
+    from_name: process.env.MAILTRAP_FROM_NAME || "Elevot",
+  };
+
+  // Gemini Configuration
+  const gemini: GeminiConfig = {
+    api_key: stripQuotes(process.env.GEMINI_API_KEY || "") || "",
+    base_url:
+      stripQuotes(process.env.GEMINI_BASE_URL || "") ||
+      "https://generativelanguage.googleapis.com/v1beta",
+    model: stripQuotes(process.env.GEMINI_MODEL || "") || "gemini-1.5-flash",
   };
 
   // Security Configuration
   const security: SecurityConfig = {
     middleware: {
-      cors_origin: parseArray(process.env.CORS_ORIGIN, ["http://localhost:3001"]),
+      cors_origin: parseArray(process.env.CORS_ORIGIN, [
+        "http://localhost:3001",
+      ]),
       helmet_enabled: parseBoolean(process.env.HELMET_ENABLED, true),
       compression_enabled: parseBoolean(process.env.COMPRESSION_ENABLED, true),
     },
@@ -92,11 +156,11 @@ export const configurationFactory = (): EnvironmentConfig => {
     session: {
       secret:
         process.env.SESSION_SECRET ||
-        'your-session-secret-key-change-in-production',
+        "your-session-secret-key-change-in-production",
       max_age: parseNumber(process.env.SESSION_MAX_AGE, 24 * 60 * 60 * 1000), // 24 hours
       secure: parseBoolean(
         process.env.SESSION_SECURE,
-        process.env.NODE_ENV === 'production',
+        process.env.NODE_ENV === "production"
       ),
       http_only: true,
     },
@@ -104,11 +168,11 @@ export const configurationFactory = (): EnvironmentConfig => {
       max_attempts: parseNumber(process.env.MAX_LOGIN_ATTEMPTS, 5),
       lockout_duration: parseNumber(
         process.env.ACCOUNT_LOCKOUT_DURATION,
-        15 * 60 * 1000,
+        15 * 60 * 1000
       ), // 15 minutes
       reset_after: parseNumber(
         process.env.LOCKOUT_RESET_AFTER,
-        24 * 60 * 60 * 1000,
+        24 * 60 * 60 * 1000
       ), // 24 hours
     },
   };
@@ -120,19 +184,16 @@ export const configurationFactory = (): EnvironmentConfig => {
     max_attempts: parseNumber(process.env.MAX_OTP_ATTEMPTS, 3),
     cooldown_period: parseNumber(process.env.OTP_COOLDOWN_PERIOD, 60 * 1000), // 1 minute
     algorithms: {
-      email: process.env.OTP_EMAIL_ALGORITHM || 'numeric',
-      sms: process.env.OTP_SMS_ALGORITHM || 'numeric',
+      email: process.env.OTP_EMAIL_ALGORITHM || "numeric",
+      sms: process.env.OTP_SMS_ALGORITHM || "numeric",
     },
-  }
-
+  };
 
   // Swagger Configuration
   const swagger: SwaggerConfig = {
     enabled: parseBoolean(process.env.SWAGGER_ENABLED, true),
     title: process.env.SWAGGER_TITLE || "Elevot API",
-    description:
-      process.env.SWAGGER_DESCRIPTION ||
-      "Elevot API Documentation",
+    description: process.env.SWAGGER_DESCRIPTION || "Elevot API Documentation",
     version: process.env.SWAGGER_VERSION || "1.0.0",
     path: process.env.SWAGGER_PATH || "api-docs",
   };
@@ -178,16 +239,13 @@ export const configurationFactory = (): EnvironmentConfig => {
   // Cache Configuration
   const cache: CacheConfig = {
     redis: {
-      uri: process.env.REDIS_URI || 'redis://localhost:6379',
+      uri: process.env.REDIS_URI || "redis://localhost:6379",
       password: process.env.REDIS_PASSWORD,
       db: parseNumber(process.env.REDIS_DB, 0),
       connect_timeout: parseNumber(process.env.REDIS_CONNECT_TIMEOUT, 10000),
       lazy_connect: true,
       max_retries_per_request: parseNumber(process.env.REDIS_MAX_RETRIES, 3),
-      retry_delay_on_failover: parseNumber(
-        process.env.REDIS_RETRY_DELAY,
-        100,
-      ),
+      retry_delay_on_failover: parseNumber(process.env.REDIS_RETRY_DELAY, 100),
     },
     ttl: {
       session: parseNumber(process.env.CACHE_SESSION_TTL, 24 * 60 * 60), // 24 hours in seconds
@@ -196,22 +254,33 @@ export const configurationFactory = (): EnvironmentConfig => {
     },
   };
 
+  // Seeding Configuration
+  const seeding: SeedingConfig = {
+    auto_seed: parseBoolean(process.env.AUTO_SEED, false),
+    force_reseed: parseBoolean(process.env.FORCE_RESEED, false),
+  };
+
   // Monitoring Configuration (optional)
   const monitoring: MonitoringConfig | undefined = parseBoolean(
     process.env.METRICS_ENABLED
   )
     ? {
-      metrics_enabled: true,
-      prometheus_port: parseNumber(process.env.PROMETHEUS_PORT, 9090),
-      jaeger_endpoint: process.env.JAEGER_ENDPOINT,
-    }
+        metrics_enabled: true,
+        prometheus_port: parseNumber(process.env.PROMETHEUS_PORT, 9090),
+        jaeger_endpoint: process.env.JAEGER_ENDPOINT,
+      }
     : undefined;
 
-  return {
+  const config: EnvironmentConfig = {
     app,
     jwt,
     otp,
     database,
+    cloudinary,
+    firebase,
+    payaza,
+    mailtrap,
+    gemini,
     security,
     swagger,
     logging,
@@ -220,7 +289,10 @@ export const configurationFactory = (): EnvironmentConfig => {
     development,
     cache,
     monitoring,
+    seeding,
   };
+
+  return config;
 };
 
 /**
@@ -236,7 +308,19 @@ export const validateConfiguration = (config: EnvironmentConfig): void => {
   }
 
   if (!config.database.uri) {
-    errors.push('Database URI is required');
+    errors.push("Database URI is required");
+  }
+
+  if (!config.cloudinary.cloud_name) {
+    errors.push("Cloudinary name is required");
+  }
+
+  if (!config.cloudinary.api_secret) {
+    errors.push("Cloudinary api secret key is required");
+  }
+
+  if (!config.cloudinary.api_key) {
+    errors.push("Cloudinary api key is required");
   }
 
   if (
@@ -247,6 +331,17 @@ export const validateConfiguration = (config: EnvironmentConfig): void => {
     errors.push(
       "Invalid NODE_ENV: must be development, staging, production, or test"
     );
+  }
+  // Validate JWT settings
+  if (
+    !config.firebase.project_id ||
+    config.firebase.project_id === "your-project-id"
+  ) {
+    if (config.app.node_env === "production") {
+      errors.push(
+        "FIREBASE_PROJECT_ID must be set to a secure value in production"
+      );
+    }
   }
 
   // Validate JWT settings
@@ -265,23 +360,22 @@ export const validateConfiguration = (config: EnvironmentConfig): void => {
 
   // Validate security settings
   if (config.security.bcrypt.salt_rounds < 10) {
-    errors.push('Bcrypt salt rounds should be at least 10');
+    errors.push("Bcrypt salt rounds should be at least 10");
   }
 
   if (config.security.lockout.max_attempts < 1) {
-    errors.push('Max login attempts must be at least 1');
+    errors.push("Max login attempts must be at least 1");
   }
 
   // Validate OTP settings
   if (config.otp.length < 4 || config.otp.length > 8) {
-    errors.push('OTP length must be between 4 and 8 digits');
+    errors.push("OTP length must be between 4 and 8 digits");
   }
 
   if (config.otp.expires_in < 60000) {
     // 1 minute minimum
-    errors.push('OTP expiration must be at least 1 minute');
+    errors.push("OTP expiration must be at least 1 minute");
   }
-
 
   // Validate rate limiting
   if (config.security.rate_limit.ttl < 1000) {
@@ -307,23 +401,43 @@ export const validateConfiguration = (config: EnvironmentConfig): void => {
   }
 
   // Production-specific validations
-  if (config.app.node_env === 'production') {
+  if (config.app.node_env === "production") {
     if (
       config.jwt.secret ===
-      'your-super-secret-jwt-key-change-in-production-min-32-chars'
+      "your-super-secret-jwt-key-change-in-production-min-32-chars"
     ) {
-      errors.push('Default JWT secret detected in production');
+      errors.push("Default JWT secret detected in production");
     }
 
     if (
       config.security.session.secret ===
-      'your-session-secret-key-change-in-production'
+      "your-session-secret-key-change-in-production"
     ) {
-      errors.push('Default session secret detected in production');
+      errors.push("Default session secret detected in production");
     }
 
     if (!config.security.session.secure) {
-      errors.push('Session cookies should be secure in production');
+      errors.push("Session cookies should be secure in production");
+    }
+
+    if (!config.payaza.authorization) {
+      errors.push("PAYAZA_AUTHORIZATION must be set in production");
+    }
+
+    if (!config.payaza.secret_key) {
+      errors.push("PAYAZA_SECRET_KEY must be set in production");
+    }
+
+    if (!config.mailtrap.mail_host) {
+      errors.push("MAILTRAP_HOST must be set in production");
+    }
+
+    if (!config.mailtrap.mail_user || !config.mailtrap.mail_pass) {
+      errors.push("MAILTRAP_USER and MAILTRAP_PASS must be set in production");
+    }
+
+    if (!config.mailtrap.from_email) {
+      errors.push("MAILTRAP_FROM_EMAIL must be set in production");
     }
   }
 
@@ -366,6 +480,27 @@ export const getConfigurationSummary = (
   },
   swagger: {
     swagger: config.swagger.enabled,
+  },
+  firebase: {
+    project_id: config.firebase.project_id,
+    private_key: config.firebase.private_key,
+    client_email: config.firebase.client_email,
+  },
+  mailtrap: {
+    host: config.mailtrap.mail_host,
+    port: config.mailtrap.mail_port,
+    from_email: config.mailtrap.from_email,
+  },
+  cloudinary: {
+    cloud_name: config.cloudinary.cloud_name,
+    api_key: config.cloudinary.api_key,
+    api_secret: config.cloudinary.api_secret,
+  },
+  payaza: {
+    base_url: config.payaza.base_url,
+    signature_header: config.payaza.signature_header,
+    authorization_configured: Boolean(config.payaza.authorization),
+    secret_key_configured: Boolean(config.payaza.secret_key),
   },
   otp: {
     length: config.otp.length,

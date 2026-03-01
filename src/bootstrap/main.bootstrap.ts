@@ -27,19 +27,19 @@ export class MainBootstrapModule implements OnModuleInit, OnModuleDestroy {
 
   constructor(
     private readonly configService: ConfigService<EnvironmentConfig>
-  ) {}
+  ) { }
 
   /**
    * Module initialization
    */
   async onModuleInit(): Promise<void> {
-    this.logger.log("Initializing Elevot API Service...");
+    this.logger.log("Initializing Elevot App API...");
 
     try {
       await this.initializeConfiguration();
-      this.logger.log("Elevot API Service initialization completed successfully");
+      this.logger.log("Elevot App API initialization completed successfully");
     } catch (error) {
-      this.logger.error("Elevot API Service initialization failed:", error);
+      this.logger.error("Elevot App API initialization failed:", error);
       throw error;
     }
   }
@@ -48,8 +48,8 @@ export class MainBootstrapModule implements OnModuleInit, OnModuleDestroy {
    * Module destruction
    */
   async onModuleDestroy(): Promise<void> {
-    this.logger.log("🛑 Shutting down Elevot API Service...");
-    this.logger.log("Elevot API Service shutdown completed successfully");
+    this.logger.log("🛑 Shutting down Elevot App API...");
+    this.logger.log("Elevot App API shutdown completed successfully");
   }
 
   /**
@@ -61,7 +61,7 @@ export class MainBootstrapModule implements OnModuleInit, OnModuleDestroy {
     const port = process.env.PORT || 3000;
     const nodeEnv = process.env.NODE_ENV || "development";
 
-    this.logger.log(`Elevot API Service`);
+    this.logger.log(`Elevot App API...`);
     this.logger.log(`🌍 Environment: ${nodeEnv}`);
     this.logger.log(`🔌 Port: ${port}`);
   }
@@ -70,7 +70,7 @@ export class MainBootstrapModule implements OnModuleInit, OnModuleDestroy {
    * Get application startup summary
    */
   getStartupSummary(): {
-    service: string;
+    // service: string;
     environment: string;
     port: number;
   } {
@@ -78,7 +78,7 @@ export class MainBootstrapModule implements OnModuleInit, OnModuleDestroy {
     const nodeEnv = process.env.NODE_ENV || "development";
 
     return {
-      service: "emro-gateway",
+      // service: "",
       environment: nodeEnv,
       port,
     };

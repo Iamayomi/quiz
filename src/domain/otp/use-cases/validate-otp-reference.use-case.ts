@@ -1,16 +1,16 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable } from "@nestjs/common";
 import {
   ValidateOtpReferenceRequest,
   ValidateOtpReferenceResponse,
-} from '../interfaces/otp.interface';
-import { OtpRepository } from '../../../infrastructure/database/repository/otp.repository';
+} from "../interfaces/otp.interface";
+import { OtpRepository } from "@/infrastructure";
 
 @Injectable()
 export class ValidateOtpReferenceUseCase {
-  constructor(private readonly otpRepository: OtpRepository) {}
+  constructor(private readonly otpRepository: OtpRepository) { }
 
   async execute(
-    request: ValidateOtpReferenceRequest,
+    request: ValidateOtpReferenceRequest
   ): Promise<ValidateOtpReferenceResponse> {
     const { reference } = request;
 
@@ -21,7 +21,10 @@ export class ValidateOtpReferenceUseCase {
       return { isValid: false };
     }
 
-    const remainingAttempts = Math.max(0, (otp.maxAttempts ?? 0) - (otp.attempts ?? 0));
+    const remainingAttempts = Math.max(
+      0,
+      (otp.maxAttempts ?? 0) - (otp.attempts ?? 0)
+    );
 
     return {
       isValid: true,

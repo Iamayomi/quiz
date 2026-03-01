@@ -1,25 +1,22 @@
-import { Request } from 'express';
+import { Request } from "express";
 import {
   Injectable,
   CanActivate,
   ExecutionContext,
   UnauthorizedException,
-  Logger,
-} from '@nestjs/common';
-import { JwtValidationService } from '../jwt/jwt-validation.service';
+} from "@nestjs/common";
+import { JwtValidationService } from "../jwt/jwt-validation.service";
 
 @Injectable()
 export class BearerTokenGuard implements CanActivate {
-  constructor(
-    private readonly jwtValidation: JwtValidationService,
-  ) { }
+  constructor(private readonly jwtValidation: JwtValidationService) { }
 
   async canActivate(ctx: ExecutionContext): Promise<boolean> {
     const request = ctx.switchToHttp().getRequest<Request>();
 
-    const auth = request.headers['authorization'];
-    if (!auth || !auth.startsWith('Bearer ')) {
-      throw new UnauthorizedException('Bearer token required');
+    const auth = request.headers["authorization"];
+    if (!auth || !auth.startsWith("Bearer ")) {
+      throw new UnauthorizedException("Bearer token required");
     }
 
     const token = auth.slice(7);
@@ -40,7 +37,6 @@ export class BearerTokenGuard implements CanActivate {
   }
 }
 
-
 /**
  * User Context Interface for metadata
  */
@@ -55,13 +51,14 @@ export interface UserContext {
   aud?: string;
   exp?: number;
   iat?: number;
+  [key: string]: any;
 }
 
 /**
  * Extend metadata to include user context
  */
 declare global {
-
+  // eslint-disable-next-line @typescript-eslint/no-namespace
   namespace Express {
     interface Request {
       user?: UserContext;

@@ -1,0 +1,16 @@
+export enum SubscriptionColumn {
+  ID = "id",
+  USER_ID = "user_id",
+  PLAN = "plan",
+  STATUS = "status",
+  AMOUNT = "amount",
+  CURRENCY = "currency",
+  STARTED_AT = "started_at",
+  ENDS_AT = "ends_at",
+  CANCELED_AT = "canceled_at",
+  PROVIDER = "provider",
+  PROVIDER_REF = "provider_ref",
+  METADATA = "metadata",
+  CREATED_AT = "created_at",
+  UPDATED_AT = "updated_at",
+}

@@ -32,9 +32,10 @@
 
 import { ConfigService } from '@nestjs/config';
 import { Pool } from 'pg';
-import { drizzle, NodePgDatabase } from 'drizzle-orm/node-postgres';
+import { drizzle } from 'drizzle-orm/node-postgres';
 import { sql } from 'drizzle-orm';
 import * as schema from './schema';
+import type { DrizzleDb } from './database.types';
 
 /**
  * Creates an optimized PostgreSQL connection pool
@@ -83,7 +84,7 @@ export const createPostgresPool = (
  */
 export const createDrizzleDatabase = (
     pool: Pool,
-): NodePgDatabase<typeof schema> => {
+): DrizzleDb => {
     return drizzle(pool, {
         schema,
 
@@ -100,7 +101,7 @@ export const createDrizzleDatabase = (
  * Prevents first-request latency in production
  */
 export const warmupDatabaseConnection = async (
-    db: NodePgDatabase,
+    db: DrizzleDb,
 ): Promise<void> => {
     /**
      * Forces pool initialization and validates connectivity

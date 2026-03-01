@@ -29,22 +29,22 @@ export class NormalizationUtil {
     }
 
     // Remove every character except digits and leading +
-    const sanitized = cleaned.replace(/[^\d+]/g, '');
+    const sanitized = cleaned.replace(/[^\d+]/g, "");
     if (!sanitized) {
       return undefined;
     }
 
     // Already in E.164 format
-    if (sanitized.startsWith('+')) {
+    if (sanitized.startsWith("+")) {
       return sanitized;
     }
 
     // Handle Nigerian specific formats
-    if (sanitized.startsWith('234')) {
+    if (sanitized.startsWith("234")) {
       return `+${sanitized}`;
     }
 
-    if (sanitized.startsWith('0') && sanitized.length === 11) {
+    if (sanitized.startsWith("0") && sanitized.length === 11) {
       return `+234${sanitized.substring(1)}`;
     }
 

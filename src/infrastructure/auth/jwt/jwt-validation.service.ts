@@ -1,9 +1,9 @@
-import { Injectable, UnauthorizedException, Logger } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import * as jwt from 'jsonwebtoken';
-import { JwtPayload } from '../types/jwt-payload.interface';
-import { RedisCacheService } from '../../cache/redis-cache.service';
-import { EnvironmentConfig } from '@/config';
+import { Injectable, UnauthorizedException, Logger } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
+import * as jwt from "jsonwebtoken";
+import { JwtPayload } from "../types/jwt-payload.interface";
+import { RedisCacheService } from "../../cache/redis-cache.service";
+import { EnvironmentConfig } from "@/config";
 
 /**
  * JWT Validation Service - Auth Service
@@ -17,12 +17,12 @@ export class JwtValidationService {
 
   constructor(
     private readonly configService: ConfigService<EnvironmentConfig>,
-    private readonly redis: RedisCacheService,
+    private readonly redis: RedisCacheService
   ) {
     // Unified config keys (typed)
-    const jwtCfg = this.configService.get('jwt', { infer: true });
+    const jwtCfg = this.configService.get("jwt", { infer: true });
     if (!jwtCfg.secret) {
-      throw new Error('jwt.secret is required but not configured');
+      throw new Error("jwt.secret is required but not configured");
     }
     this.secretKey = jwtCfg.secret;
   }
@@ -34,11 +34,11 @@ export class JwtValidationService {
   async validateToken(token: string): Promise<JwtPayload> {
     try {
       // Remove 'Bearer ' prefix if present
-      const cleanToken = token.replace(/^Bearer\s+/i, '');
+      const cleanToken = token.replace(/^Bearer\s+/i, "");
 
       // Verify token with Google Cloud standard options
       const decoded = jwt.verify(cleanToken, this.secretKey, {
-        algorithms: ['HS256'], // Google recommends HS256 for service-to-service
+        algorithms: ["HS256"], // Google recommends HS256 for service-to-service
         clockTolerance: 30, // 30 second clock skew tolerance
       }) as JwtPayload;
 
@@ -47,11 +47,11 @@ export class JwtValidationService {
       if (jti) {
         const blacklisted = await this.redis.isTokenBlacklisted(jti);
         if (blacklisted) {
-          throw new UnauthorizedException('Token has been revoked');
+          throw new UnauthorizedException("Token has been revoked");
         }
       }
 
-      this.logger.debug('JWT token validated successfully in auth service', {
+      this.logger.debug("JWT token validated successfully in auth service", {
         sub: decoded.sub,
         iss: decoded.iss,
         aud: decoded.aud,
@@ -60,24 +60,24 @@ export class JwtValidationService {
 
       return decoded;
     } catch (error) {
-      this.logger.error('JWT token validation failed in auth service', {
-        error: error instanceof Error ? error.message : 'Unknown error',
+      this.logger.error("JWT token validation failed in auth service", {
+        error: error instanceof Error ? error.message : "Unknown error",
         tokenPrefix: `${token.substring(0, 20)}...`,
       });
 
       if (error instanceof jwt.TokenExpiredError) {
-        throw new UnauthorizedException('Token has expired');
+        throw new UnauthorizedException("Token has expired");
       }
 
       if (error instanceof jwt.JsonWebTokenError) {
-        throw new UnauthorizedException('Invalid token signature');
+        throw new UnauthorizedException("Invalid token signature");
       }
 
       if (error instanceof jwt.NotBeforeError) {
-        throw new UnauthorizedException('Token not yet valid');
+        throw new UnauthorizedException("Token not yet valid");
       }
 
-      throw new UnauthorizedException('Token validation failed');
+      throw new UnauthorizedException("Token validation failed");
     }
   }
 
@@ -97,19 +97,18 @@ export class JwtValidationService {
     };
   }
 
-
   /**
    * Extract token from authorization metadata
    */
   extractTokenFromMetadata(metadata: any): string | undefined {
-    const authHeader = metadata.get('authorization')?.[0];
+    const authHeader = metadata.get("authorization")?.[0];
 
     if (!authHeader) {
       return undefined;
     }
 
     // Handle both "Bearer token" and raw token formats
-    if (authHeader.startsWith('Bearer ')) {
+    if (authHeader.startsWith("Bearer ")) {
       return authHeader;
     }
 
@@ -121,11 +120,11 @@ export class JwtValidationService {
    */
   decodeToken(token: string): JwtPayload | null {
     try {
-      const cleanToken = token.replace(/^Bearer\s+/i, '');
+      const cleanToken = token.replace(/^Bearer\s+/i, "");
       return jwt.decode(cleanToken) as JwtPayload;
     } catch (error) {
-      this.logger.warn('Failed to decode token', {
-        error: error instanceof Error ? error.message : 'Unknown error',
+      this.logger.warn("Failed to decode token", {
+        error: error instanceof Error ? error.message : "Unknown error",
       });
       return null;
     }

@@ -1,9 +1,9 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { JwtService } from '@nestjs/jwt';
-import { ConfigService } from '@nestjs/config';
-import { EnvironmentConfig } from '@/config';
-// import { v4 as uuidv4 } from 'uuid';
-import { JwtPayload } from '../types/jwt-payload.interface';
+import { Injectable, Logger } from "@nestjs/common";
+import { JwtService } from "@nestjs/jwt";
+import { ConfigService } from "@nestjs/config";
+import { EnvironmentConfig } from "@/config";
+import { v4 as uuidv4 } from "uuid";
+import { JwtPayload } from "../types/jwt-payload.interface";
 
 /**
  * JWT Token Generation Service
@@ -15,9 +15,8 @@ export class JwtGenerationService {
 
   constructor(
     private readonly jwtService: JwtService,
-    private readonly configService: ConfigService<EnvironmentConfig>,
-  ) {
-  }
+    private readonly configService: ConfigService<EnvironmentConfig>
+  ) { }
 
   /**
    * Generate access and refresh tokens for authenticated user
@@ -37,9 +36,9 @@ export class JwtGenerationService {
     refresh_jti: string;
   }> {
     const now = Math.floor(Date.now() / 1000);
-    const jwtCfg = this.configService.get('jwt', { infer: true });
-    const accessExpiresIn = jwtCfg?.expires_in || '24h';
-    const refreshExpiresIn = jwtCfg?.refresh_expires_in || '7d';
+    const jwtCfg = this.configService.get("jwt", { infer: true });
+    const accessExpiresIn = jwtCfg?.expires_in || "24h";
+    const refreshExpiresIn = jwtCfg?.refresh_expires_in || "7d";
 
     // Access token payload - Google Cloud standard claims
     const accessPayload: JwtPayload = {
@@ -49,7 +48,7 @@ export class JwtGenerationService {
       iat: now, // Issued at
       username: user.username, // Custom claim
       first_name: user.fullName, // Custom claim
-      // jti: uuidv4(), // Token ID for blacklist and traceability
+      jti: uuidv4(), // Token ID for blacklist and traceability
     };
 
     // Refresh token payload - minimal claims for security
@@ -58,8 +57,8 @@ export class JwtGenerationService {
       email: user.email,
       roles: user.roles,
       iat: now,
-      token_type: 'refresh',
-      // jti: uuidv4(),
+      token_type: "refresh",
+      jti: uuidv4(),
     };
 
     try {
@@ -75,7 +74,7 @@ export class JwtGenerationService {
       // Calculate expires_in seconds for access token
       const expiresInSeconds = this.parseExpirationToSeconds(accessExpiresIn);
 
-      this.logger.debug('JWT tokens generated successfully', {
+      this.logger.debug("JWT tokens generated successfully", {
         userId: user.id,
         email: user.email,
         accessExpiresIn,
@@ -86,20 +85,19 @@ export class JwtGenerationService {
         access_token: accessToken,
         refresh_token: refreshToken,
         expires_in: expiresInSeconds,
-        token_type: 'Bearer',
+        token_type: "Bearer",
         access_jti: accessPayload.jti as string,
         refresh_jti: refreshPayload.jti as string,
       };
     } catch (error) {
-      this.logger.error('Failed to generate JWT tokens', {
-        error: error instanceof Error ? error.message : 'Unknown error',
+      this.logger.error("Failed to generate JWT tokens", {
+        error: error instanceof Error ? error.message : "Unknown error",
         userId: user.id,
         email: user.email,
       });
-      throw new Error('Token generation failed');
+      throw new Error("Token generation failed");
     }
   }
-
 
   /**
    * Parse expiration string to seconds
@@ -115,13 +113,13 @@ export class JwtGenerationService {
     const num = parseInt(value, 10);
 
     switch (unit) {
-      case 's':
+      case "s":
         return num;
-      case 'm':
+      case "m":
         return num * 60;
-      case 'h':
+      case "h":
         return num * 3600;
-      case 'd':
+      case "d":
         return num * 86400;
       default:
         return 86400;
@@ -141,20 +139,20 @@ export class JwtGenerationService {
       // Verify refresh token
       const payload = await this.jwtService.verifyAsync(refreshToken);
 
-      if (payload.token_type !== 'refresh') {
-        throw new Error('Invalid refresh token type');
+      if (payload.token_type !== "refresh") {
+        throw new Error("Invalid refresh token type");
       }
 
       // TODO: Get user from database using payload.sub
       // For now, we'll need the user object to generate new tokens
       throw new Error(
-        'Refresh token functionality requires user lookup - implement after user repository integration',
+        "Refresh token functionality requires user lookup - implement after user repository integration"
       );
     } catch (error) {
-      this.logger.error('Failed to refresh tokens', {
-        error: error instanceof Error ? error.message : 'Unknown error',
+      this.logger.error("Failed to refresh tokens", {
+        error: error instanceof Error ? error.message : "Unknown error",
       });
-      throw new Error('Token refresh failed');
+      throw new Error("Token refresh failed");
     }
   }
 }

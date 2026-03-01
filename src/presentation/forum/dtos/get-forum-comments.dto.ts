@@ -1,0 +1,35 @@
+import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
+import { Type } from "class-transformer";
+import { IsInt, IsNotEmpty, IsOptional, IsUUID, Min } from "class-validator";
+
+export class GetForumCommentsDto {
+  @ApiProperty({
+    description: "Post ID to fetch comments for",
+    example: "123e4567-e89b-12d3-a456-426614174000",
+  })
+  @IsUUID()
+  @IsNotEmpty()
+  post_id: string;
+
+  @ApiPropertyOptional({
+    description: "Page number",
+    example: 1,
+    minimum: 1,
+  })
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @IsOptional()
+  page?: number = 1;
+
+  @ApiPropertyOptional({
+    description: "Items per page",
+    example: 20,
+    minimum: 1,
+  })
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @IsOptional()
+  limit?: number = 20;
+}

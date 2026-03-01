@@ -22,7 +22,6 @@ export interface JwtConfig {
   refresh_expires_in: string;
 }
 
-
 /**
  * Database Configuration
  */
@@ -42,7 +41,7 @@ export interface SecurityConfig {
     cors_origin: string[];
     helmet_enabled: boolean;
     compression_enabled: boolean;
-  }
+  };
   bcrypt: {
     salt_rounds: number;
   };
@@ -132,6 +131,58 @@ export interface DevelopmentConfig {
 }
 
 /**
+ * Cloudinary Configuration
+ */
+export interface CloudinaryConfig {
+  cloud_name: string;
+  api_key: string;
+  api_secret: string;
+}
+
+/**
+ * Firebase Configuration
+ */
+export interface FirebaseConfig {
+  project_id: string;
+  private_key: string;
+  client_email: string;
+}
+
+/**
+ * Payaza Configuration
+ */
+export interface PayazaConfig {
+  base_url: string;
+  authorization: string;
+  secret_key: string;
+  signature_header: string;
+}
+
+/**
+ * Mailtrap Configuration Api and (SMTP)
+ */
+export interface MailtrapConfig {
+  base_url: string;
+  api_token?: string;
+
+  mail_host: string;
+  mail_port: number;
+  mail_user: string;
+  mail_pass: string;
+  from_email: string;
+  from_name?: string;
+}
+
+/**
+ * Gemini Configuration
+ */
+export interface GeminiConfig {
+  api_key: string;
+  base_url: string;
+  model: string;
+}
+
+/**
  * OTP Configuration
  */
 export interface OtpConfig {
@@ -155,12 +206,25 @@ export interface MonitoringConfig {
 }
 
 /**
+ * Seeding Configuration
+ */
+export interface SeedingConfig {
+  auto_seed: boolean;
+  force_reseed: boolean;
+}
+
+/**
  * Complete Environment Configuration Interface
  */
 export interface EnvironmentConfig {
   app: AppConfig;
   jwt: JwtConfig;
   otp: OtpConfig;
+  cloudinary: CloudinaryConfig;
+  firebase: FirebaseConfig;
+  payaza: PayazaConfig;
+  mailtrap: MailtrapConfig;
+  gemini: GeminiConfig;
   database: DatabaseConfig;
   security: SecurityConfig;
   swagger: SwaggerConfig;
@@ -170,6 +234,7 @@ export interface EnvironmentConfig {
   development: DevelopmentConfig;
   cache: CacheConfig;
   monitoring?: MonitoringConfig;
+  seeding: SeedingConfig;
 }
 
 /**
@@ -180,6 +245,3 @@ export interface ConfigValidationSchema {
   PORT: number;
   JWT_SECRET: string;
 }
-
-
-

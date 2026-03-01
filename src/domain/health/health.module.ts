@@ -1,9 +1,9 @@
-import { Module } from '@nestjs/common';
-import { InfrastructureModule } from '../../infrastructure/infrastructure.module';
+import { Module } from "@nestjs/common";
+import { InfrastructureModule } from "../../infrastructure/infrastructure.module";
 
 // Health use cases
-import { CheckHealthUseCase } from './use-cases/check-health.use-case';
-import { WatchHealthUseCase } from './use-cases/watch-health.use-case';
+import { CheckHealthUseCase } from "./use-cases/check-health.use-case";
+import { WatchHealthUseCase } from "./use-cases/watch-health.use-case";
 
 @Module({
   imports: [InfrastructureModule],
@@ -18,4 +18,4 @@ import { WatchHealthUseCase } from './use-cases/watch-health.use-case';
     WatchHealthUseCase,
   ],
 })
-export class HealthModule {}
+export class HealthModule { }

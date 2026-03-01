@@ -3,4 +3,4 @@
  * Domain-specific response builders for auth operations
  */
 
-export * from './auth.response';
+export * from "./auth.response";

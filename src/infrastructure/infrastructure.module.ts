@@ -1,11 +1,17 @@
-import { Module } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import { JwtModule } from '@nestjs/jwt';
-import { DatabaseModule, UserRepository } from './database';
-import { OtpRepository } from './database/repository/otp.repository';
-import { BearerTokenGuard, JwtGenerationService, JwtValidationService, SessionService } from './auth';
-import { CacheModule, RedisCacheService } from './cache';
-
+import { Module } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
+import { JwtModule } from "@nestjs/jwt";
+import {
+  BearerTokenGuard,
+  JwtGenerationService,
+  JwtValidationService,
+  SubscriptionGuard,
+  SessionService,
+} from "./auth";
+import { CacheModule, RedisCacheService } from "./cache";
+import { ProviderModule } from "./provider/provider.module";
+import { DatabaseModule } from "./database";
+import { NotificationModule } from "./notification";
 
 @Module({
   imports: [
@@ -15,9 +21,9 @@ import { CacheModule, RedisCacheService } from './cache';
     // JWT configuration
     JwtModule.registerAsync({
       useFactory: (configService: ConfigService) => ({
-        secret: configService.get<string>('jwt.secret', 'dev-secret-key'),
+        secret: configService.get<string>("jwt.secret", "dev-secret-key"),
         signOptions: {
-          expiresIn: configService.get<string>('jwt.expires_in', '24h') as any,
+          expiresIn: configService.get<string>("jwt.expires_in", "24h") as any,
         },
       }),
       inject: [ConfigService],
@@ -25,36 +31,37 @@ import { CacheModule, RedisCacheService } from './cache';
 
     // Redis Cache
     CacheModule,
+
+    // Provider Module
+    ProviderModule,
+
+    // Notification Queue Module
+    NotificationModule,
   ],
   providers: [
-    // Database repositories
-    UserRepository,
-    OtpRepository,
-
     // Auth services
     JwtValidationService,
     JwtGenerationService,
     SessionService,
     BearerTokenGuard,
+    SubscriptionGuard,
     // AdminGuard,
     // SystemAdminGuard,
     RedisCacheService,
+    // Provider Module
+    ProviderModule,
   ],
   exports: [
     // Re-export database module so its providers (e.g., BranchRepository)
     // are available to domain modules importing InfrastructureModule
     DatabaseModule,
 
-    // Repositories
-    UserRepository,
-    OtpRepository,
-
-
     // Auth services
     JwtValidationService,
     JwtGenerationService,
     SessionService,
     BearerTokenGuard,
+    SubscriptionGuard,
     // AdminGuard,
 
     // JWT service
@@ -62,6 +69,12 @@ import { CacheModule, RedisCacheService } from './cache';
 
     // Redis Cache
     RedisCacheService,
+
+    // Provider Module
+    ProviderModule,
+
+    // Notification Queue Module
+    NotificationModule,
   ],
 })
 export class InfrastructureModule { }

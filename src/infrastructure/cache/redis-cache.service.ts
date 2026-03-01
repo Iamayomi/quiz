@@ -1,16 +1,18 @@
-import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import Redis from 'ioredis';
-import { EnvironmentConfig } from '../../config/config.types';
-import { SessionData, OTPData, RateLimitResult } from './cache.types';
+import { Injectable, Logger, OnModuleDestroy } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
+import Redis from "ioredis";
+import { EnvironmentConfig } from "../../config/config.types";
+import { SessionData, OTPData, RateLimitResult } from "./cache.types";
 
 @Injectable()
 export class RedisCacheService implements OnModuleDestroy {
   private readonly logger = new Logger(RedisCacheService.name);
   private readonly redis: Redis;
 
-  constructor(private readonly configService: ConfigService<EnvironmentConfig>) {
-    const cacheConfig = this.configService.get('cache.redis', { infer: true })!;
+  constructor(
+    private readonly configService: ConfigService<EnvironmentConfig>
+  ) {
+    const cacheConfig = this.configService.get("cache.redis", { infer: true })!;
 
     // Create Redis instance using configuration
     this.redis = new Redis(cacheConfig.uri, {
@@ -21,18 +23,18 @@ export class RedisCacheService implements OnModuleDestroy {
       maxRetriesPerRequest: cacheConfig.max_retries_per_request,
     });
 
-    this.redis.on('connect', () => {
-      this.logger.log('🔴 Redis connected successfully');
+    this.redis.on("connect", () => {
+      this.logger.log("🔴 Redis connected successfully");
     });
 
-    this.redis.on('error', error => {
-      this.logger.error('Redis connection error:', error);
+    this.redis.on("error", error => {
+      this.logger.error("Redis connection error:", error);
     });
   }
 
   async onModuleDestroy() {
     await this.redis.disconnect();
-    this.logger.log('🔴 Redis disconnected');
+    this.logger.log("🔴 Redis disconnected");
   }
 
   // =====================================
@@ -42,12 +44,12 @@ export class RedisCacheService implements OnModuleDestroy {
   async setSession(
     sessionId: string,
     sessionData: SessionData,
-    ttlSeconds?: number,
+    ttlSeconds?: number
   ): Promise<void> {
     try {
       const key = `session:${sessionId}`;
       const defaultTtl =
-        this.configService.get('cache.ttl.session', { infer: true }) || 86400;
+        this.configService.get("cache.ttl.session", { infer: true }) || 86400;
       const ttl = ttlSeconds || defaultTtl;
 
       await this.redis.setex(key, ttl, JSON.stringify(sessionData));
@@ -123,11 +125,11 @@ export class RedisCacheService implements OnModuleDestroy {
       const key = `blacklist:${tokenId}`;
       const ttl = Math.max(
         Math.floor((expiresAt.getTime() - Date.now()) / 1000),
-        0,
+        0
       );
 
       if (ttl > 0) {
-        await this.redis.setex(key, ttl, 'blacklisted');
+        await this.redis.setex(key, ttl, "blacklisted");
         this.logger.debug(`🚫 Token blacklisted: ${tokenId}`);
       }
     } catch (error) {
@@ -182,14 +184,14 @@ export class RedisCacheService implements OnModuleDestroy {
   async mapJtiToSession(
     jti: string,
     sessionId: string,
-    ttlSeconds: number,
+    ttlSeconds: number
   ): Promise<void> {
     try {
       await this.redis.setex(`jti:${jti}`, ttlSeconds, sessionId);
       await this.redis.setex(`session_jti:${sessionId}`, ttlSeconds, jti);
       this.logger.debug(`Mapped jti to session: ${jti} -> ${sessionId}`);
     } catch (error) {
-      this.logger.error('Failed to map jti to session', {
+      this.logger.error("Failed to map jti to session", {
         jti,
         sessionId,
         error,
@@ -202,7 +204,7 @@ export class RedisCacheService implements OnModuleDestroy {
       const val = await this.redis.get(`jti:${jti}`);
       return val || null;
     } catch (error) {
-      this.logger.error('Failed to get session by jti', { jti, error });
+      this.logger.error("Failed to get session by jti", { jti, error });
       return null;
     }
   }
@@ -212,7 +214,7 @@ export class RedisCacheService implements OnModuleDestroy {
       const val = await this.redis.get(`session_jti:${sessionId}`);
       return val || null;
     } catch (error) {
-      this.logger.error('Failed to get jti by session', { sessionId, error });
+      this.logger.error("Failed to get jti by session", { sessionId, error });
       return null;
     }
   }
@@ -223,7 +225,7 @@ export class RedisCacheService implements OnModuleDestroy {
       if (ttl && ttl > 0) return ttl;
       return null;
     } catch (error) {
-      this.logger.error('Failed to get TTL for jti', { jti, error });
+      this.logger.error("Failed to get TTL for jti", { jti, error });
       return null;
     }
   }
@@ -235,12 +237,12 @@ export class RedisCacheService implements OnModuleDestroy {
   async setOTP(
     otpReference: string,
     otpData: OTPData,
-    ttlSeconds?: number,
+    ttlSeconds?: number
   ): Promise<void> {
     try {
       const key = `otp:${otpReference}`;
       const defaultTtl =
-        this.configService.get('cache.ttl.otp', { infer: true }) || 300;
+        this.configService.get("cache.ttl.otp", { infer: true }) || 300;
       const ttl = ttlSeconds || defaultTtl;
 
       await this.redis.setex(key, ttl, JSON.stringify(otpData));
@@ -296,13 +298,13 @@ export class RedisCacheService implements OnModuleDestroy {
       await this.setOTP(otpReference, otpData, ttl > 0 ? ttl : 300);
 
       this.logger.debug(
-        `📱 OTP attempts incremented: ${otpReference} (${otpData.attempts})`,
+        `📱 OTP attempts incremented: ${otpReference} (${otpData.attempts})`
       );
       return otpData.attempts;
     } catch (error) {
       this.logger.error(
         `Failed to increment OTP attempts ${otpReference}:`,
-        error,
+        error
       );
       return 0;
     }
@@ -315,7 +317,7 @@ export class RedisCacheService implements OnModuleDestroy {
   async incrementRateLimit(
     key: string,
     windowSeconds: number,
-    maxAttempts: number,
+    maxAttempts: number
   ): Promise<RateLimitResult> {
     try {
       const rateLimitKey = `rate:${key}`;
@@ -327,7 +329,7 @@ export class RedisCacheService implements OnModuleDestroy {
       // Remove old entries and add current request
       await this.redis
         .multi()
-        .zremrangebyscore(rateLimitKey, '-inf', windowStart)
+        .zremrangebyscore(rateLimitKey, "-inf", windowStart)
         .zadd(rateLimitKey, now, now)
         .expire(rateLimitKey, windowSeconds)
         .exec();
@@ -339,7 +341,7 @@ export class RedisCacheService implements OnModuleDestroy {
       const reset_time = new Date(now + windowSeconds * 1000);
 
       this.logger.debug(
-        `⏱️ Rate limit ${key}: ${count}/${maxAttempts}, blocked: ${blocked}`,
+        `⏱️ Rate limit ${key}: ${count}/${maxAttempts}, blocked: ${blocked}`
       );
 
       return { count, remaining, reset_time, blocked };
@@ -373,7 +375,7 @@ export class RedisCacheService implements OnModuleDestroy {
   async set(key: string, value: any, ttlSeconds?: number): Promise<void> {
     try {
       const stringValue =
-        typeof value === 'string' ? value : JSON.stringify(value);
+        typeof value === "string" ? value : JSON.stringify(value);
 
       if (ttlSeconds) {
         await this.redis.setex(key, ttlSeconds, stringValue);
@@ -434,9 +436,9 @@ export class RedisCacheService implements OnModuleDestroy {
   async flushAll(): Promise<void> {
     try {
       await this.redis.flushall();
-      this.logger.warn('🧹 All cache data flushed');
+      this.logger.warn("🧹 All cache data flushed");
     } catch (error) {
-      this.logger.error('Failed to flush cache:', error);
+      this.logger.error("Failed to flush cache:", error);
       throw error;
     }
   }

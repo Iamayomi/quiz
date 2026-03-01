@@ -1,3 +1,11 @@
-// Export schema definitions here
-export * from "./user.schema";
-export * from "./otp.schema";
+export * from "./user";
+export * from "./otp";
+export * from "./subject";
+export * from "./exams";
+export * from "./data-usage";
+export * from "./subscription";
+export * from "./payment";
+export * from "./asistant";
+export * from "./forum";
+export * from "./game";
+export * from "./notification";

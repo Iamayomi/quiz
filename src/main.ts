@@ -20,8 +20,6 @@ async function bootstrap() {
     // Get the application bootstrap service from DI container
     const applicationBootstrap = app.get(ApplicationBootstrap);
 
-    // console.log(applicationBootstrap);
-
     // Initialize application
     await applicationBootstrap.initialize(app);
 
