@@ -6,9 +6,9 @@ import {
   ValidationPipe,
 } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import * as compression from "compression";
+import compression from "compression";
 import helmet from "helmet";
-import * as express from "express";
+import express from "express";
 
 import { HttpMethod } from "../common/enums";
 import { BodyRequest } from "../common/interfaces";
@@ -30,16 +30,17 @@ import { SwaggerBootstrap } from "./swagger.bootstrap";
 @Injectable()
 export class ApplicationBootstrap
   implements
-  IBootstrap,
-  ISecurityBootstrap,
-  IValidationBootstrap,
-  IHealthBootstrap {
+    IBootstrap,
+    ISecurityBootstrap,
+    IValidationBootstrap,
+    IHealthBootstrap
+{
   private readonly logger = new Logger(ApplicationBootstrap.name);
 
   constructor(
     private readonly configService: ConfigService<EnvironmentConfig>,
     private readonly swaggerBootstrap: SwaggerBootstrap
-  ) { }
+  ) {}
 
   /**
    * Initialize the application
@@ -83,7 +84,7 @@ export class ApplicationBootstrap
     // // Configure validation
     this.configureValidation(app);
 
-    // // Configure filters 
+    // // Configure filters
     this.configureFilters(app);
 
     // // Configure health checks
